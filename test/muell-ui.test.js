@@ -20,8 +20,17 @@ test('zu jeder Müllart und jedem State gibt es eine Icon-Datei (24 Stück)', fu
   assert.equal(ARTEN.length * STATES.length, 24);
 });
 
-test('muell.css: Größen nur als calc(var(--u) * N), keine festen px/vw', function () {
+test('muell.css: Tablet-Größen nur als calc(var(--u) * N), Handy-Block nur mit clamp()', function () {
   var css = readFileSync(new URL('../modules/muell/muell.css', import.meta.url), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.ok(!/\d\s*(px|vw|vh)\b/.test(css), 'feste Einheit gefunden');
+  // Der Handy-Block (@media max-width: 799px, steht am Ende der Datei) darf px und vw in clamp() nutzen.
+  var i = css.indexOf('@media (max-width: 799px)');
+  assert.ok(i > 0, 'Handy-Block fehlt');
+  var tablet = css.slice(0, i);
+  var handy = css.slice(i);
+  assert.ok(!/\d\s*(px|vw|vh)\b/.test(tablet), 'feste Einheit im Tablet-Teil gefunden');
+  // Im Handy-Block stehen Schriftgrößen immer als clamp(), nie als feste Zahl.
+  var schriften = handy.match(/font-size:[^;]+;/g) || [];
+  assert.ok(schriften.length > 0);
+  schriften.forEach(function (z) { assert.match(z, /clamp\(/); });
 });
