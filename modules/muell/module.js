@@ -1,26 +1,57 @@
-// Modul Müll (Gerüst, Schritt 2): zeigt nur vier Platzhalter-Kacheln.
-// Kalender, Zustandslogik und Icons kommen in den Schritten 4 bis 7.
+// Modul Müll: vier Kacheln (Name, Icon, Status, Hinweis) aus Kalender und Zustandslogik.
 // Das Modul spricht nur über den Modul-Vertrag mit dem Kern: kein localStorage,
 // keine Worker-Adresse, kein Wissen über das Raster.
+//
+// Der Kern ruft render() beim Laden und danach jede Minute auf (onTick ist nicht nötig).
+// Gebaut werden die Kacheln nur einmal, danach ändert render() nur, was sich geändert hat.
+// Tippen, Speichern und Stand-Zeile folgen in Schritt 7, Sync in Schritt 8.
 
-// Reihenfolge und Namen wie im Referenzprototyp (docs/referenz/dashboard-layout.html)
-var ARTEN = [
-  { key: 'gelb', name: 'Gelbe Tonne' },
-  { key: 'rest', name: 'Restmüll' },
-  { key: 'bio', name: 'Biomüll' },
-  { key: 'papier', name: 'Papiermüll' },
-];
+import { ladeKalender } from './calendar.js';
+import { kachelZustand, berlinJetzt } from './state.js';
+import { ARTEN, ICON_ORDNER } from './config.js';
 
-// Größen immer als Vielfaches von --u (1 % der Flächenbreite), nie in vw oder Pixeln.
-function u(n) {
-  return 'calc(var(--u) * ' + n + ')';
+function baue(doc, tag, klasse) {
+  var e = doc.createElement(tag);
+  e.className = klasse;
+  return e;
 }
 
-function baue(doc, tag, stil, text) {
-  var e = doc.createElement(tag);
-  e.style.cssText = stil;
-  if (text) e.textContent = text;
-  return e;
+// Gerüst einmal bauen: pro Müllart eine Kachel mit Verweisen auf ihre Teile.
+function baueGeruest(el) {
+  var doc = el.ownerDocument;
+  var reihe = baue(doc, 'div', 'muell-reihe');
+  var kacheln = ARTEN.map(function (art) {
+    var wurzel = baue(doc, 'div', 'muell-kachel');
+    wurzel.setAttribute('data-art', art.key);
+    var name = baue(doc, 'h2', 'muell-name');
+    name.textContent = art.name;
+    var icon = baue(doc, 'img', 'muell-icon');
+    icon.alt = ''; // der Status darunter sagt dasselbe, das Bild ist nur Schmuck
+    var status = baue(doc, 'div', 'muell-status');
+    var hinweis = baue(doc, 'div', 'muell-hinweis');
+    wurzel.appendChild(name);
+    wurzel.appendChild(icon);
+    wurzel.appendChild(status);
+    wurzel.appendChild(hinweis);
+    reihe.appendChild(wurzel);
+    return { art: art, wurzel: wurzel, icon: icon, status: status, hinweis: hinweis, stand: {} };
+  });
+  el.textContent = '';
+  el.appendChild(reihe);
+  return { reihe: reihe, kacheln: kacheln };
+}
+
+// Eine Kachel auf den berechneten Zustand bringen (nur Änderungen schreiben).
+function zeigeZustand(k, z) {
+  var s = k.stand;
+  if (s.state !== z.state) {
+    k.wurzel.className = 'muell-kachel s-' + z.state;
+    var icon = ICON_ORDNER + k.art.praefix + '-' + z.state + '.svg';
+    k.icon.setAttribute('src', icon);
+    s.state = z.state;
+  }
+  if (s.status !== z.status) k.status.textContent = s.status = z.status;
+  if (s.hinweis !== z.hinweis) k.hinweis.textContent = s.hinweis = z.hinweis;
 }
 
 export default {
@@ -29,34 +60,27 @@ export default {
   refreshMinutes: 60,
   minSize: { w: 1200, h: 480 },
 
-  // Noch keine Daten: Schritt 4 holt hier den Kalender.
+  // Kalender laden. Die Abruf-Funktion kommt von außen (ctx.config.holeIcs, liefert ein
+  // Promise auf den .ics-Text); die Anbindung an den Worker folgt in Schritt 8.
   load: function (ctx) {
-    return Promise.resolve(null);
+    var hole = ctx.config && ctx.config.holeIcs;
+    if (typeof hole !== 'function') {
+      return Promise.reject(new Error('Keine Kalenderquelle konfiguriert'));
+    }
+    return ladeKalender(hole).then(function (kalender) {
+      return kalender.termine;
+    });
   },
 
+  // daten: { gelb: [...], ... } oder null (ergibt "Keine Daten").
   render: function (el, daten, ctx) {
-    var doc = el.ownerDocument;
-    el.textContent = '';
-    var reihe = baue(doc, 'div',
-      'display:grid;grid-template-columns:repeat(4,1fr);height:100%;gap:' + u(1.6) + ';');
+    var g = el.__muell;
+    // Neu bauen, wenn noch nichts da ist oder der Kern die Fläche geleert hat (Fehleranzeige).
+    if (!g || g.reihe.parentNode !== el) g = el.__muell = baueGeruest(el);
 
-    ARTEN.forEach(function (art) {
-      var kachel = baue(doc, 'div',
-        'min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;' +
-        'justify-content:space-between;box-sizing:border-box;' +
-        'background:var(--card);border:' + u(0.5) + ' solid var(--line);border-radius:' + u(1.6) + ';' +
-        'padding:' + u(1.4) + ' ' + u(1) + ';');
-      kachel.setAttribute('data-art', art.key);
-      kachel.appendChild(baue(doc, 'h2', 'margin:0;font-size:' + u(2.4) + ';', art.name));
-      kachel.appendChild(baue(doc, 'div', 'flex:1;'));
-      kachel.appendChild(baue(doc, 'div',
-        'font-size:' + u(2.2) + ';font-weight:700;text-align:center;color:var(--mute);', 'Platzhalter'));
-      kachel.appendChild(baue(doc, 'div',
-        'font-size:' + u(1.6) + ';text-align:center;color:var(--mute);min-height:' + u(2.2) + ';',
-        'Modul im Aufbau'));
-      reihe.appendChild(kachel);
+    var jetzt = berlinJetzt(ctx.now());
+    g.kacheln.forEach(function (k) {
+      zeigeZustand(k, kachelZustand(daten, k.art.key, jetzt, null));
     });
-
-    el.appendChild(reihe);
   },
 };
