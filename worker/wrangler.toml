@@ -1,0 +1,16 @@
+# Konfiguration des gemeinsamen Maushaus-Workers (Abschnitt 14).
+# Secrets (SYNC_TOKEN, SRC_MUELL_ICS) stehen hier nie, sie werden mit
+# "wrangler secret put" gesetzt.
+
+name = "maushaus-worker"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# Nur diese Origin darf per CORS zugreifen (ohne Pfad, ohne Schrägstrich am Ende).
+ALLOWED_ORIGIN = "https://vilhelhe.github.io"
+
+[[kv_namespaces]]
+binding = "MAUSHAUS_KV"
+# Die ID liefert "wrangler kv:namespace create MAUSHAUS_KV". Sie ist kein Geheimnis.
+id = "57c90a5054764e1c8f221e12535f9af5"
