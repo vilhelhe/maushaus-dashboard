@@ -174,3 +174,34 @@ test('nochmalVersuchen: true lädt beim nächsten Minutentakt erneut', async fun
   await l.tick();
   assert.equal(aufrufe, 2); // jetzt erfolgreich, wieder im Stundentakt
 });
+
+test('ctx.sync: Standard ist "aus", sonst die übergebene Statusfunktion', async function () {
+  var u = umgebung(new Date(2026, 11, 3, 10, 0));
+  var gesehen = [];
+  var m = gutesModul('a');
+  m.load = function (ctx) { gesehen.push(ctx.sync()); return Promise.resolve('x'); };
+  await erzeugeLaufzeit([{ modul: m, config: {} }], u.dep).start();
+  assert.deepEqual(gesehen[0], { aktiv: false, letzteAm: null, ausstehend: 0 });
+
+  u.dep.syncStatus = function () { return { aktiv: true, letzteAm: null, ausstehend: 2 }; };
+  await erzeugeLaufzeit([{ modul: m, config: {} }], u.dep).start();
+  assert.equal(gesehen[1].ausstehend, 2);
+});
+
+test('erzeugeStore bekommt das Modul, zeichneNeu zeichnet nur das gemeinte Modul', async function () {
+  var u = umgebung(new Date(2026, 11, 3, 10, 0));
+  var uebergeben = [];
+  u.dep.erzeugeStore = function (id, modul) { uebergeben.push([id, modul.id]); return {}; };
+  var a = gutesModul('a');
+  var b = gutesModul('b');
+  var zeichnungen = { a: 0, b: 0 };
+  a.render = function () { zeichnungen.a++; };
+  b.render = function () { zeichnungen.b++; };
+  var l = erzeugeLaufzeit([{ modul: a, config: {} }, { modul: b, config: {} }], u.dep);
+  assert.deepEqual(uebergeben, [['a', 'a'], ['b', 'b']]);
+  l.zeichneNeu('a'); // noch keine Daten geladen: nichts zu zeichnen
+  assert.deepEqual(zeichnungen, { a: 0, b: 0 });
+  await l.start();
+  l.zeichneNeu('a');
+  assert.deepEqual(zeichnungen, { a: 2, b: 1 });
+});

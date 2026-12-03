@@ -10,6 +10,10 @@ import muell from '../modules/muell/module.js';
 // import testfest from '../modules/test/fest.js';
 // import testfehler from '../modules/test/fehler.js';
 
+// Adresse des Workers (kein Geheimnis, der Token ist es). Nur der Kern benutzt sie.
+// Leer lassen = keine Anbindung: Die App läuft dann rein lokal ("Synchronisierung aus").
+export var workerUrl = '';
+
 // Raster unter der Kopfzeile: 12 Spalten × 6 Zeilen (Vorschlag aus dem Architekturdokument).
 export var raster = { spalten: 12, zeilen: 6 };
 

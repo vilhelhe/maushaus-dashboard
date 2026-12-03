@@ -13,8 +13,9 @@ export function tagesschluessel(datum) {
 // eintraege: Liste aus config.js ({ modul, position, config })
 // abhaengigkeiten:
 //   flaeche(eintrag)        -> Element, in das das Modul zeichnet
-//   erzeugeStore(modulId)   -> StatusStore des Moduls
-//   api                     -> Funktion für Worker-Aufrufe (Platzhalter bis Schritt 3)
+//   erzeugeStore(modulId, modul) -> StatusStore des Moduls
+//   api                     -> Funktion für Worker-Aufrufe (ctx.api)
+//   syncStatus()            -> optional: { aktiv, letzteAm, ausstehend } (ctx.sync)
 //   now()                   -> aktuelle Zeit
 //   zeigeFehler(el, modul, letzterStand) -> ruhige Fehlermeldung in die Fläche
 export function erzeugeLaufzeit(eintraege, abhaengigkeiten) {
@@ -27,8 +28,10 @@ export function erzeugeLaufzeit(eintraege, abhaengigkeiten) {
       modul: modul,
       el: dep.flaeche(eintrag),
       ctx: {
-        store: dep.erzeugeStore(modul.id),
+        store: dep.erzeugeStore(modul.id, modul),
         api: dep.api,
+        // Nur lesen, für die Stand-Zeile: { aktiv, letzteAm, ausstehend }. Ohne Sync "aus".
+        sync: dep.syncStatus || function () { return { aktiv: false, letzteAm: null, ausstehend: 0 }; },
         now: dep.now,
         config: eintrag.config || {},
       },
@@ -99,6 +102,13 @@ export function erzeugeLaufzeit(eintraege, abhaengigkeiten) {
     start: function () {
       letzterTag = tagesschluessel(dep.now());
       return Promise.all(zustaende.map(ladeUndZeichne));
+    },
+
+    // Ein Modul sofort mit den letzten Daten neu zeichnen (z. B. nach einer Änderung durch den Sync).
+    zeichneNeu: function (modulId) {
+      zustaende.forEach(function (z) {
+        if (z.modul.id === modulId && z.hatDaten) zeichne(z);
+      });
     },
 
     // Minutentakt: onTick, bei Bedarf load (Takt refreshMinutes, Tageswechsel, nach Fehler).
