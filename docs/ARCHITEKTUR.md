@@ -25,9 +25,12 @@ maushaus-dashboard/
   app/                    Kern
     main.js               Start, Raster, Zeitgeber
     layout.js             Raster und Kopfzeile
-    store.js              StatusStore: lokaler Speicher plus Sync
-    sync.js               Verbindung zum Worker
-    config.js             Modulliste, Raster, Token
+    store.js              StatusStore: lokaler Speicher, optionaler Sync-Hook
+    sync.js               Verbindung zum Worker: ausstehende Änderungen, Abruf
+    abgleich.js           Konfliktregel und Zusammenführen (reine Funktionen)
+    token.js              Token pro Gerät aus dem Link übernehmen
+    api.js                Aufrufe an den Worker mit Token
+    config.js             Modulliste, Raster, Worker-Adresse (der Token liegt im localStorage)
   modules/
     muell/                Modul Müll
       module.js           Modul-Vertrag
@@ -65,10 +68,11 @@ export default {
   async load(ctx) {},               // Daten holen, bei Fehler aus dem Cache
   render(el, data, ctx) {},         // in das Element el zeichnen
   onTick(now, ctx) {},              // optional: Zeitabhängiges neu bewerten
+  syncPfade: ['done/gelb'],         // optional: Pfade im StatusStore, die der Kern mit dem Worker abgleicht
 };
 ```
 
-- `ctx.store` ist der `StatusStore` des Moduls, `ctx.api(pfad, optionen)` ruft den Worker mit Token auf, `ctx.now()` liefert die Zeit in Europe/Berlin (damit Tests die Zeit setzen können) und `ctx.config` die Modulkonfiguration.
+- `ctx.store` ist der `StatusStore` des Moduls, `ctx.api(pfad, optionen)` ruft den Worker mit Token auf, `ctx.now()` liefert die Zeit in Europe/Berlin (damit Tests die Zeit setzen können) und `ctx.config` die Modulkonfiguration. `ctx.sync()` ist eine reine Leseauskunft für die Stand-Zeile (`{ aktiv, letzteAm, gestartetAm, ausstehend }`). Erweiterung aus Schritt 8, freigegeben am 3. Dezember 2026: `syncPfade` am Modul und `ctx.sync()`. Nur Pfade aus `syncPfade` gehen zum Worker, alles andere (z. B. der Kalender-Cache) bleibt lokal. Eine Kalenderquelle nennt das Modul über `ctx.config.icsQuelle` (z. B. `muell-ics`) und lädt sie mit `ctx.api('/api/proxy/<quelle>')`.
 - Ein Modul kennt weder andere Module noch das Raster. Es bekommt ein Element und zeichnet hinein.
 - Der Vertrag wird am Müll-Modul geschnitten und erst erweitert, wenn ein zweites Modul etwas braucht. Es gibt keine Module auf Vorrat.
 - `minSize` und die Zahlen im Beispiel sind ein Vorschlag, der am Prototyp zu prüfen ist.
@@ -401,7 +405,7 @@ Quellen (Stand 3. Dezember 2026): [Workers KV: Limits](https://developers.cloudf
 - [x] Cloudflare Worker aufsetzen (Abschnitt 14) und CORS-Test der .ics-URL. Ergebnis: Die App lädt den Kalender über `GET /api/proxy/muell-ics`, weil die URL geheim ist (Abschnitt 5, CORS-Nachweis unvollständig und nicht nötig).
 - [x] Kalender abrufen, parsen und die Termine den vier Müllarten zuordnen (inklusive Wiederholungsregeln). Umgesetzt in `modules/muell/calendar.js` mit `ical.js` 1.5.0 (ES5, lokal in `vendor/`; die aktuelle Version 2.x ist ein ES-Modul mit moderner Syntax und für die alte WebView riskant). Der Abruf wird als Funktion hereingereicht, die Anbindung an `GET /api/proxy/muell-ics` folgt in Schritt 8. Prüfung der echten Daten mit `tools/abruf-pruefen.js`.
 - [x] Zustandslogik aus Abschnitt 9 als reine Funktion mit Tests für die Grenzfälle. Umgesetzt in `modules/muell/state.js` (`kachelZustand`, `berlinJetzt`) mit den Schwellen in `modules/muell/config.js`. „Kalender endet“ und „Keine Daten“ bleiben State `inactive` und tragen das Zusatzfeld `besonderheit`.
-- [x] Oberfläche nach Abschnitt 10 und dem Referenzprototyp, mit echten Daten und den SVG-Icons. Umgesetzt in `modules/muell/module.js` und `muell.css`, Icons als `<img>` (die Farben stehen als Standardwerte in den Dateien). Die Kalenderquelle kommt über `ctx.config.holeIcs`, die Markierung vorläufig über `ctx.config.rausgestellt` (Schritt 7 ersetzt das durch den `StatusStore`). Prüfseite mit gefälschter Uhr: `tools/vorschau.html`.
+- [x] Oberfläche nach Abschnitt 10 und dem Referenzprototyp, mit echten Daten und den SVG-Icons. Umgesetzt in `modules/muell/module.js` und `muell.css`, Icons als `<img>` (die Farben stehen als Standardwerte in den Dateien). Die Kalenderquelle kam zunächst über `ctx.config.holeIcs` (seit Schritt 8 über `ctx.config.icsQuelle` und `ctx.api`, `holeIcs` bleibt für die Vorschau), die Markierung vorläufig über `ctx.config.rausgestellt` (Schritt 7 ersetzt das durch den `StatusStore`). Prüfseite mit gefälschter Uhr: `tools/vorschau.html`.
 - [x] Interaktion, Speichern über das `StatusStore`-Objekt, Mitternachts-Reset, Caching und Fehlerzustände (Abschnitte 11 und 13). Umgesetzt in `modules/muell/module.js` und `status.js` (reine Funktionen). Schlägt das Laden fehl, zeigt das Modul den Cache, ohne Cache „Keine Daten“; das Ergebnis von `load` trägt dann `nochmalVersuchen: true`, und der Kern wiederholt es beim nächsten Minutentakt. Das Modul zeichnet über `onTick` jede Minute neu (Schwellen 12 und 20 Uhr). Icons offline beim Neustart (Service Worker) sind bewusst auf den Dauertest in Schritt 9 verschoben.
-- [ ] Synchronisierung mit dem Worker und Handy-Ansicht (Abschnitt 14), danach Test zwischen Handy und Tablet.
+- [x] Synchronisierung mit dem Worker und Handy-Ansicht (Abschnitt 14), danach Test zwischen Handy und Tablet. Code, Tests und Handy-Ansicht sind umgesetzt: `app/token.js`, `api.js`, `abgleich.js` (Konfliktregel), `sync.js` (ausstehende Änderungen, Abruf jede Minute, bei Vordergrund und `online`), Hook im `StatusStore`, Kalender über `ctx.api` und `icsQuelle`, Sync-Teil in der Stand-Zeile, `@media (max-width: 799px)` in `app/style.css` und `modules/muell/muell.css`. `updatedAt` ist jetzt überall eine Zahl in Millisekunden. **Der Test zwischen Handy und Tablet mit dem echten Worker steht noch aus** (Anleitung: `docs/geraetetest-sync.md`).
 - [ ] Fully Kiosk konfigurieren (Kiosk-Modus, Zeitplan, Bewegungserkennung) und Dauertest auf dem Gerät.
