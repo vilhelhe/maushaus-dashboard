@@ -36,6 +36,7 @@ export function erzeugeSync(opt) {
   var ausstehend = ladeAusstehend();
   var innen = false; // true, solange der Sync selbst in einen Store schreibt (kein Tippen)
   var aus = false; // nach 401: bis zum Neuladen keine Anfragen mehr
+  var gestartetAm = opt.now();
   var letzteAm = null;
   var sendeLauf = null;
   var nochmal = false;
@@ -235,9 +236,10 @@ export function erzeugeSync(opt) {
     abrufen: abrufen,
 
     // Für die Stand-Zeile: aktiv (false = "Synchronisierung aus"), letzteAm (Date oder null),
-    // ausstehend (Anzahl nicht gesendeter Änderungen).
+    // gestartetAm (Date, Bezugspunkt, solange noch nichts geklappt hat), ausstehend (Anzahl
+    // nicht gesendeter Änderungen).
     status: function () {
-      return { aktiv: aktiv(), letzteAm: letzteAm, ausstehend: Object.keys(ausstehend).length };
+      return { aktiv: aktiv(), letzteAm: letzteAm, gestartetAm: gestartetAm, ausstehend: Object.keys(ausstehend).length };
     },
   };
 }

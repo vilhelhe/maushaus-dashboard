@@ -13,6 +13,9 @@ export var ZEITZONE = 'Europe/Berlin';
 // Nach so vielen Stunden ohne erfolgreiches Laden wird die Stand-Zeile auffällig.
 export var STAND_ALT_STUNDEN = 24;
 
+// Nach so vielen Minuten ohne erfolgreiche Synchronisierung wird die Stand-Zeile auffällig.
+export var SYNC_ALT_MINUTEN = 10;
+
 // Ordner der Tonnen-Icons, relativ zur Seite (wie app/style.css in index.html).
 export var ICON_ORDNER = 'modules/muell/icons/';
 

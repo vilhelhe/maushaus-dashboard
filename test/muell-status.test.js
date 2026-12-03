@@ -14,10 +14,10 @@ test('Markierung zählt nur bei done: true und genau passendem Abholdatum', func
   assert.equal(istRausgestellt({ pickup: '2026-12-04', done: true }, null), false);
 });
 
-test('neuerEintrag: done immer ausdrücklich true/false, updatedAt als ISO', function () {
+test('neuerEintrag: done immer ausdrücklich true/false, updatedAt in Millisekunden', function () {
   var jetzt = new Date(Date.UTC(2026, 11, 3, 19, 0));
   assert.deepEqual(neuerEintrag('2026-12-04', true, jetzt),
-    { pickup: '2026-12-04', done: true, updatedAt: '2026-12-03T19:00:00.000Z' });
+    { pickup: '2026-12-04', done: true, updatedAt: jetzt.getTime() });
   assert.equal(neuerEintrag('2026-12-04', false, jetzt).done, false);
   assert.equal(neuerEintrag('2026-12-04', undefined, jetzt).done, false);
 });
@@ -93,4 +93,47 @@ test('Stand-Zeile: ohne oder mit unlesbarem Stand ein Fehler', function () {
   assert.equal(standZeile(null, jetzt).art, 'fehler');
   assert.equal(standZeile('quatsch', jetzt).art, 'fehler');
   assert.equal(standZeile(null, jetzt).text, 'Keine Daten: Kalender nicht geladen');
+});
+
+// ---------- standMitSync ----------
+import { standMitSync } from '../modules/muell/status.js';
+
+var STAND = { text: 'Stand: heute 11:02', art: 'frisch' };
+var T = function (h, m) { return new Date(Date.UTC(2026, 11, 3, h - 1, m)); }; // Berlin im Dezember = UTC+1
+
+test('standMitSync: ohne Auskunft bleibt die Zeile unverändert', function () {
+  assert.deepEqual(standMitSync(STAND, null, T(12, 0)), STAND);
+});
+
+test('standMitSync: Synchronisierung aus, unaufdringlich', function () {
+  var r = standMitSync(STAND, { aktiv: false, letzteAm: null, gestartetAm: T(11, 0), ausstehend: 0 }, T(12, 0));
+  assert.deepEqual(r, { text: 'Stand: heute 11:02 · Synchronisierung aus', art: 'frisch' });
+});
+
+test('standMitSync: frische Synchronisierung bleibt unaufdringlich', function () {
+  var r = standMitSync(STAND, { aktiv: true, letzteAm: T(11, 55), gestartetAm: T(8, 0), ausstehend: 0 }, T(12, 0));
+  assert.deepEqual(r, { text: 'Stand: heute 11:02 · Sync: 11:55', art: 'frisch' });
+});
+
+test('standMitSync: genau 10 Minuten noch ruhig, danach auffällig', function () {
+  var s = { aktiv: true, letzteAm: T(11, 50), gestartetAm: T(8, 0), ausstehend: 0 };
+  assert.equal(standMitSync(STAND, s, T(12, 0)).art, 'frisch');
+  assert.equal(standMitSync(STAND, s, T(12, 1)).art, 'alt');
+});
+
+test('standMitSync: noch nie synchronisiert, nach 10 Minuten seit Start auffällig', function () {
+  var s = { aktiv: true, letzteAm: null, gestartetAm: T(11, 0), ausstehend: 0 };
+  assert.deepEqual(standMitSync(STAND, s, T(11, 1)), { text: 'Stand: heute 11:02 · Sync: läuft an', art: 'frisch' });
+  assert.deepEqual(standMitSync(STAND, s, T(11, 20)), { text: 'Stand: heute 11:02 · Sync: nicht erreichbar', art: 'alt' });
+});
+
+test('standMitSync: nicht gesendete Änderung wird genannt', function () {
+  var r = standMitSync(STAND, { aktiv: true, letzteAm: T(11, 59), gestartetAm: T(8, 0), ausstehend: 1 }, T(12, 0));
+  assert.match(r.text, /Änderung noch nicht gesendet/);
+});
+
+test('standMitSync: ein Fehler der Kalender-Zeile bleibt ein Fehler', function () {
+  var r = standMitSync({ text: 'Keine Daten: Kalender nicht geladen', art: 'fehler' },
+    { aktiv: true, letzteAm: T(11, 0), gestartetAm: T(8, 0), ausstehend: 0 }, T(12, 0));
+  assert.equal(r.art, 'fehler');
 });

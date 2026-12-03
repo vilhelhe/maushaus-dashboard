@@ -5,12 +5,13 @@
 // Der Kern zeichnet nur dann jede Minute neu, wenn das Modul onTick hat (siehe unten):
 // nur so greifen die Schwellen 12 und 20 Uhr rechtzeitig.
 // Gebaut werden die Kacheln nur einmal, danach ändert render() nur, was sich geändert hat.
-// Tippen, Cache und Stand-Zeile liegen hier, der Sync mit dem Worker folgt in Schritt 8.
+// Tippen, Cache und Stand-Zeile liegen hier. Der Abgleich mit dem Worker läuft im Kern:
+// das Modul nennt nur seine synchronisierten Pfade (syncPfade) und liest ctx.sync() für die Stand-Zeile.
 
 import { ladeKalender } from './calendar.js';
 import { kachelZustand, berlinJetzt } from './state.js';
 import { ARTEN, STATES, ICON_ORDNER } from './config.js';
-import { istRausgestellt, neuerEintrag, istVeraltet, pruefeCache, standZeile } from './status.js';
+import { istRausgestellt, neuerEintrag, istVeraltet, pruefeCache, standZeile, standMitSync } from './status.js';
 
 // In diesen States reagiert die Kachel aufs Tippen (inactive und missed nicht).
 var ANTIPPBAR = { 'tomorrow': 1, 'warning-evening': 1, 'warning-morning': 1, 'done': 1 };
@@ -129,7 +130,8 @@ function zeichne(el, daten, ctx) {
     zeigeZustand(k, kachelZustand(termine, k.art.key, jetzt, raus));
   });
 
-  var sz = standZeile(daten ? daten.geladenAm : null, jetztZeit);
+  var sync = typeof ctx.sync === 'function' ? ctx.sync() : null;
+  var sz = standMitSync(standZeile(daten ? daten.geladenAm : null, jetztZeit), sync, jetztZeit);
   var ss = g.standStand;
   if (ss.text !== sz.text) g.stand.textContent = ss.text = sz.text;
   if (ss.art !== sz.art) g.stand.className = 'muell-stand stand-' + (ss.art = sz.art);
@@ -141,12 +143,22 @@ export default {
   refreshMinutes: 60,
   minSize: { w: 1200, h: 480 },
 
-  // Kalender laden. Die Abruf-Funktion kommt von außen (ctx.config.holeIcs, liefert ein
-  // Promise auf den .ics-Text); die Anbindung an den Worker folgt in Schritt 8.
+  // Pfade im StatusStore, die der Kern mit dem Worker abgleicht. Der Kalender-Cache gehört nicht dazu.
+  syncPfade: ARTEN.map(function (art) { return eintragPfad(art); }),
+
+  // Kalender laden. Die Quelle ist entweder ctx.config.holeIcs (eine Funktion, die ein Promise auf
+  // den .ics-Text liefert, z. B. für die Vorschau) oder ctx.config.icsQuelle (Name einer Quelle im
+  // Worker, z. B. 'muell-ics'): dann ruft das Modul ctx.api auf, Adresse und Token kennt nur der Kern.
   // Erfolg: Termine im Store zwischenspeichern. Fehler: gültiger Cache, sonst "Keine Daten".
   // Nur eine fehlende Konfiguration ist ein echter Fehler (der Kern zeigt dann die Fehlerfläche).
   load: function (ctx) {
     var hole = ctx.config && ctx.config.holeIcs;
+    var quelle = ctx.config && ctx.config.icsQuelle;
+    if (typeof hole !== 'function' && quelle && typeof ctx.api === 'function') {
+      hole = function () {
+        return ctx.api('/api/proxy/' + quelle).then(function (antwort) { return antwort.text(); });
+      };
+    }
     if (typeof hole !== 'function') {
       return Promise.reject(new Error('Keine Kalenderquelle konfiguriert'));
     }

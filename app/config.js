@@ -19,7 +19,7 @@ export var raster = { spalten: 12, zeilen: 6 };
 
 // Pro Modul: Position in Zellen (spalte und zeile zählen ab 1), eigene Modulkonfiguration.
 export var eintraege = [
-  { modul: muell, position: { spalte: 1, zeile: 1, breite: 12, hoehe: 6 }, config: {} },
+  { modul: muell, position: { spalte: 1, zeile: 1, breite: 12, hoehe: 6 }, config: { icsQuelle: 'muell-ics' } },
 
   // Testmodule einschalten: Müll oben auf hoehe: 4 verkleinern, dann diese Zeilen aktivieren
   // (und die beiden Importe oben).

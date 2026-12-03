@@ -213,3 +213,41 @@ test('load: unbrauchbare Antwort (kein Müll-Kalender) behält den Cache', async
 test('load: ohne konfigurierte Quelle bleibt es ein Fehler (Fehlerfläche des Kerns)', async function () {
   await assert.rejects(muell.load(ctx(erzeugeStore('muell', fakeSpeicher()), new Date(), {})));
 });
+
+test('syncPfade nennt genau die vier Markierungen, nicht den Kalender-Cache', function () {
+  assert.deepEqual(muell.syncPfade, ['done/gelb', 'done/rest', 'done/bio', 'done/papier']);
+});
+
+test('load: mit icsQuelle ruft das Modul ctx.api auf (Adresse und Token kennt nur der Kern)', async function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  var gerufen = [];
+  var c = ctx(store, berlin('2026-12-03', 11, 2), { icsQuelle: 'muell-ics' });
+  c.api = function (pfad) {
+    gerufen.push(pfad);
+    return Promise.resolve({ text: function () { return Promise.resolve(ICS); } });
+  };
+  var d = await muell.load(c);
+  assert.deepEqual(gerufen, ['/api/proxy/muell-ics']);
+  assert.equal(d.ausCache, false);
+  assert.ok(d.termine.gelb.length > 0);
+});
+
+test('load: icsQuelle, aber der Worker ist nicht erreichbar: Cache, sonst Keine Daten', async function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  var c = ctx(store, berlin('2026-12-03', 11, 2), { icsQuelle: 'muell-ics' });
+  c.api = function () { return Promise.reject(new Error('Netz weg')); };
+  var d = await stumm(function () { return muell.load(c); });
+  assert.equal(d.termine, null);
+  assert.equal(d.nochmalVersuchen, true);
+});
+
+test('Stand-Zeile zeigt die Sync-Auskunft aus ctx.sync()', function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  var el = knoten();
+  var c = ctx(store, berlin('2026-12-03', 11, 10));
+  c.sync = function () {
+    return { aktiv: true, letzteAm: berlin('2026-12-03', 11, 9), gestartetAm: berlin('2026-12-03', 10), ausstehend: 0 };
+  };
+  muell.render(el, daten('2026-12-03T10:02:00.000Z'), c);
+  assert.match(teile(el).stand.textContent, /Stand: heute 11:02 · Sync: 11:09/);
+});

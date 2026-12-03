@@ -2,11 +2,11 @@
 // kein DOM, kein localStorage (den Speicher reicht der Kern als ctx.store herein).
 // Die Uhrzeit kommt immer von außen (jetzt als Date), damit sich alles mit Node testen lässt.
 //
-// Eintrag der Markierung (Abschnitt 14): { pickup: "JJJJ-MM-TT", done: true|false, updatedAt: ISO-Text }
+// Eintrag der Markierung (Abschnitt 14): { pickup: "JJJJ-MM-TT", done: true|false, updatedAt: Millisekunden }
 
 import { tageZwischen, berlinJetzt } from './state.js';
 import { ARTEN } from './calendar.js';
-import { STAND_ALT_STUNDEN, ZEITZONE } from './config.js';
+import { STAND_ALT_STUNDEN, SYNC_ALT_MINUTEN, ZEITZONE } from './config.js';
 
 var DATUM = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -18,9 +18,10 @@ export function istRausgestellt(eintrag, termin) {
 }
 
 // Neuer Eintrag. done ist immer ein ausdrücklicher Wert, nie "umschalten" (so verlangt es
-// der Abgleich mit dem Worker später: ein doppelt gesendetes Tippen ändert dann nichts).
+// der Abgleich mit dem Worker: ein doppelt gesendetes Tippen ändert dann nichts).
+// updatedAt in Millisekunden, wie der Worker es schreibt (ältere ISO-Texte versteht der Abgleich noch).
 export function neuerEintrag(termin, done, jetzt) {
-  return { pickup: termin, done: done === true, updatedAt: jetzt.toISOString() };
+  return { pickup: termin, done: done === true, updatedAt: jetzt.getTime() };
 }
 
 // Ist der Eintrag abgelaufen (Abholdatum vor heute) oder unbrauchbar? Dann wird er gelöscht.
@@ -78,4 +79,23 @@ export function standZeile(geladenAm, jetzt) {
   else wann = tag.slice(8) + '.' + tag.slice(5, 7) + '.';
   var alt = jetzt.getTime() - d.getTime() > STAND_ALT_STUNDEN * 3600000;
   return { text: 'Stand: ' + wann + ' ' + uhrzeit(d), art: alt ? 'alt' : 'frisch' };
+}
+
+// Stand-Zeile um die Synchronisierung ergänzen (Abschnitt 14).
+//   stand: Ergebnis von standZeile ({ text, art })
+//   sync:  ctx.sync() = { aktiv, letzteAm, gestartetAm, ausstehend } oder null (Modul ohne Sync-Auskunft)
+//   jetzt: Date
+// Ohne Token oder nach 401 steht dort "Synchronisierung aus" (unaufdringlich, die App läuft lokal).
+// Auffällig ("alt") wird die Zeile, wenn die letzte Synchronisierung über SYNC_ALT_MINUTEN
+// zurückliegt (ohne bisherigen Erfolg zählt der Start) oder eine Änderung nicht gesendet ist.
+// Eine schlechtere Art aus der Kalender-Zeile (fehler) bleibt erhalten.
+export function standMitSync(stand, sync, jetzt) {
+  if (!sync) return stand;
+  if (!sync.aktiv) return { text: stand.text + ' · Synchronisierung aus', art: stand.art };
+  var seit = sync.letzteAm || sync.gestartetAm || null;
+  var alt = !!seit && jetzt.getTime() - seit.getTime() > SYNC_ALT_MINUTEN * 60000;
+  var teil = sync.letzteAm ? 'Sync: ' + uhrzeit(sync.letzteAm) : alt ? 'Sync: nicht erreichbar' : 'Sync: läuft an';
+  if (sync.ausstehend > 0) teil += ', Änderung noch nicht gesendet';
+  var art = stand.art === 'fehler' ? 'fehler' : alt ? 'alt' : stand.art;
+  return { text: stand.text + ' · ' + teil, art: art };
 }
