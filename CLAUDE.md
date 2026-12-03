@@ -24,6 +24,7 @@ Der Nutzer will beim Bauen etwas lernen und die Schritte verstehen.
 - **Hosting:** GitHub Pages (statisch, HTTPS). Angezeigt wird die Seite im Fully Kiosk Browser (Kiosk-Modus, Sideload). Auf Android 5 ist Version 1.59.2 die letzte passende, neuere lassen sich nicht installieren.
 - **Backend:** Ein gemeinsamer Cloudflare Worker mit KV-Speicher (`MAUSHAUS_KV`). Sonst keine Datenbank, kein eigener Server, kein Benutzerkonto.
 - **Energiesparen:** Display-Zeitplan und Bewegungserkennung konfiguriert der Nutzer in Fully Kiosk. Die Web-App steuert das Display nicht.
+- **Farbschema:** Fest dunkel, unabhängig von der Systemeinstellung (entschieden am 3. Dezember 2026, Details in Abschnitt 10 des Dokuments).
 - **Sprache:** Oberfläche, Kommentare und Commit-Messages auf Deutsch. Dateinamen und Bezeichner klein geschrieben und ohne Umlaute (z. B. `muell`, `gelb`).
 
 ## Architektur
@@ -106,7 +107,6 @@ Die maßgebliche Liste steht in Abschnitt 16 des Dokuments. Kurzfassung:
 
 - Welche Quelle hat der Müllkalender, erlaubt sie CORS, und ist die URL geheim?
 - Wie heißen die Termine im Kalender (Feld SUMMARY), damit sie den vier Müllarten zugeordnet werden können?
-- Farbschema im Dauerbetrieb: fest hell, fest dunkel oder nach Systemeinstellung?
 - Raster (12 × 6 Zellen) und Mindestgröße des Müll-Moduls (1200 × 480 Pixel) sind Vorschläge. Der Tablet-Viewport hat nur 1280 × 800 CSS-Pixel, die Mindestgröße ist also knapp.
 - Bleibt die Kopfzeile im Kern, oder ersetzt sie später ein Uhr-Modul?
 - Smart-Home-Anbindung: Welche Geräte, und wie kommen die Werte zum Worker?

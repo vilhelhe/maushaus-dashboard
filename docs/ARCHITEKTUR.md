@@ -232,7 +232,7 @@ Zielgröße ist 16:10 im Querformat (auf dem Gerät 1280 × 800 CSS-Pixel, physi
 - **Kopfzeile:** Links der Wochentag groß und darunter das Datum ausgeschrieben, auf Deutsch (z. B. „Donnerstag“, „3. Dezember 2026“). Rechts die Uhrzeit als HH:MM, sehr groß, ohne Sekunden.
 - **Kacheln:** Vier gleich breite Kacheln in einer Reihe. Aufbau von oben nach unten: Name der Müllart, Icon (füllt den freien Platz), Status (fett), Hinweiszeile (klein).
 - **Schriftgrößen:** Name 2,4 vw, Status 2,2 vw, Hinweis 1,6 vw, Datum 3 vw, Uhrzeit 7 vw. Systemschrift, keine Webfonts.
-- **Farbschema:** Hell (Hintergrund #F3F4F2, weiße Kacheln), mit automatischem dunklem Schema über `prefers-color-scheme`.
+- **Farbschema:** Fest dunkel (Hintergrund #16191C, Kacheln #222629, Text #ECEEEF, gedämpfter Text #A3ABB2, Linien #343A40), unabhängig von der Systemeinstellung. Entschieden am 3. Dezember 2026. Der Prototyp zeigt zusätzlich ein helles Schema, das für die App entfällt.
 
 | State | Status | Hinweis |
 | --- | --- | --- |
@@ -386,7 +386,7 @@ Quellen (Stand 3. Dezember 2026): [Workers KV: Limits](https://developers.cloudf
 - [ ] **.ics-URL des Müllkalenders:** Welche Quelle genau, erlaubt sie CORS, und ist die URL geheim (z. B. Google-Kalender)? Das entscheidet über Direktabruf oder `GET /api/proxy/muell-ics` über den Worker.
 - [ ] **Zuordnung der Müllarten:** Wie heißen die Termine im Kalender (Feld SUMMARY)? Daraus ergibt sich die Zuordnung zu den vier Müllarten.
 - [ ] **Abhaken von unterwegs:** Die Umsetzung über den Cloudflare Worker (Abschnitt 14) ist beschlossen. Offen sind das Cloudflare-Konto samt Token, die GitHub-Pages-Adresse für `ALLOWED_ORIGIN` und ob eine Verzögerung von bis zu etwa einer Minute zwischen Handy und Tablet akzeptabel ist.
-- [ ] **Farbschema im Dauerbetrieb:** Der Prototyp ist hell und folgt automatisch dem dunklen Modus des Systems. Soll es fest hell oder fest dunkel sein?
+- [x] **Farbschema im Dauerbetrieb:** Entschieden: fest dunkel (Abschnitt 10).
 - [ ] **Fully-Kiosk-Lizenz:** Plus-Lizenz für Zeitplan und Bewegungserkennung bestätigen.
 - [ ] **Raster und Mindestgröße:** 12 × 6 Zellen und die Mindestgröße des Müll-Moduls (1200 × 480 Pixel) sind Vorschläge. Der Tablet-Viewport hat nur 1280 × 800 CSS-Pixel, die Mindestgröße ist also knapp. Sie sollten am Prototyp geprüft werden, sobald ein zweites Modul geplant wird.
 - [ ] **Kopfzeile:** Sie bleibt in Version 1 im Kern. Soll ein späteres Uhr-Modul sie ersetzen?
