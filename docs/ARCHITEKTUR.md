@@ -399,7 +399,7 @@ Quellen (Stand 3. Dezember 2026): [Workers KV: Limits](https://developers.cloudf
 - [x] Repository anlegen, GitHub Pages aktivieren, Icons und Referenzprototyp ablegen, leere Seite aufs Tablet bringen und den Prototyp `dashboard-layout.html` auf dem Gerät prüfen (Abschnitt 13).
 - [x] Kern und Modul-Gerüst nach „Plattform und Module“ anlegen, das Müll-Modul als erstes Modul darin, dazu ein Testmodul für die Fehlerisolation.
 - [x] Cloudflare Worker aufsetzen (Abschnitt 14) und CORS-Test der .ics-URL. Ergebnis: Die App lädt den Kalender über `GET /api/proxy/muell-ics`, weil die URL geheim ist (Abschnitt 5, CORS-Nachweis unvollständig und nicht nötig).
-- [ ] Kalender abrufen, parsen und die Termine den vier Müllarten zuordnen (inklusive Wiederholungsregeln).
+- [x] Kalender abrufen, parsen und die Termine den vier Müllarten zuordnen (inklusive Wiederholungsregeln). Umgesetzt in `modules/muell/calendar.js` mit `ical.js` 1.5.0 (ES5, lokal in `vendor/`; die aktuelle Version 2.x ist ein ES-Modul mit moderner Syntax und für die alte WebView riskant). Der Abruf wird als Funktion hereingereicht, die Anbindung an `GET /api/proxy/muell-ics` folgt in Schritt 8. Prüfung der echten Daten mit `tools/abruf-pruefen.js`.
 - [ ] Zustandslogik aus Abschnitt 9 als reine Funktion mit Tests für die Grenzfälle.
 - [ ] Oberfläche nach Abschnitt 10 und dem Referenzprototyp, mit echten Daten und den SVG-Icons.
 - [ ] Interaktion, Speichern über das `StatusStore`-Objekt, Mitternachts-Reset, Caching und Fehlerzustände (Abschnitte 11 und 13).
