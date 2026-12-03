@@ -91,7 +91,7 @@ export default {
 
 | Modul | Datenquelle | Was die Architektur dafür braucht |
 | --- | --- | --- |
-| Müll | Kalender als .ics-Datei | Benannte Quelle `muell-ics` (kein CORS, getestet), Status im Worker (Abschnitt 14) |
+| Müll | Kalender als .ics-Datei | Benannte Quelle `muell-ics` (URL geheim, Abschnitt 5), Status im Worker (Abschnitt 14) |
 | Wetter | Wetterdienst im Internet, noch zu wählen | Direktabruf, wenn der Dienst CORS erlaubt, sonst eine benannte Quelle im Worker |
 | Smart Home und Sensorwerte | Geräte im Heimnetz, noch offen | Ein Heimserver meldet die Werte per `PUT /api/<modul>/<pfad>` an den Worker, das Modul liest sie dort |
 | Uhr, Fotos oder Ähnliches | Gerät selbst oder Bilddateien, noch offen | Reine Anzeige ohne Worker, Fotos aus dem Repository oder einem externen Speicher |
@@ -165,7 +165,7 @@ Damit ein Browser eine fremde Datei abrufen darf, muss der Server das per CORS-H
 - **Fall 1: Die Quelle erlaubt CORS.** Direkter Abruf aus der App, kein weiterer Baustein nötig.
 - **Fall 2: Die Quelle erlaubt kein CORS.** Dann kommt ein kleiner Proxy dazu, z. B. eine Cloudflare-Worker-Funktion, die die .ics-Datei abruft und mit CORS-Header zurückgibt. Das ist ein paar Zeilen Code und im kostenlosen Kontingent machbar. Dieser Worker ist derselbe, der auch das Abhaken von unterwegs übernimmt (Abschnitt 14). Es entsteht also kein zusätzlicher Baustein.
 
-**Ergebnis des Tests (3. Dezember 2026): Fall 2.** Die Kalenderquelle sendet weder in der Umleitung (301) noch in der endgültigen Antwort einen `Access-Control-Allow-Origin`-Header. Ein Direktabruf aus dem Browser scheidet damit aus. Die App lädt den Kalender deshalb immer über `GET /api/proxy/muell-ics`. Der Proxy ist am deployten Worker geprüft: Er liefert die Datei (Beginn `BEGIN:VCALENDAR`), und die Quell-URL liegt nur als Worker-Secret `SRC_MUELL_ICS` vor.
+**Ergebnis (3. Dezember 2026): Die App lädt den Kalender immer über `GET /api/proxy/muell-ics`.** Ausschlaggebend ist, dass die Kalender-URL einen persönlichen Schlüssel enthält und nicht im öffentlichen Code stehen darf (Abschnitt 14, Sicherheit). Der CORS-Test selbst blieb unvollständig: Der erste Test lief gegen eine Fehlerseite des Anbieters (ein Kalender mit dem einzigen Eintrag „Error - registration required“, weil die ursprüngliche Webcal-Adresse eine Registrierung verlangte). Mit der richtigen iCal-Download-Adresse lehnt der Server des Anbieters Anfragen von `curl` mit 400 ab, mit und ohne `Origin`-Header, während der Worker dieselbe Adresse abrufen kann. Ein sauberer Nachweis, ob die Quelle CORS erlaubt, ist daher nicht gelungen und nicht nötig. Am deployten Worker ist der Proxy mit dem echten Kalender geprüft: Er liefert die Termine (Bezeichnungen `Gelber Sack`, `Hausmüll`, `Bioabfall`, `Papiermüll` und drei weitere, die wir ignorieren), die Quell-URL liegt nur als Worker-Secret `SRC_MUELL_ICS` vor. Der Kalender enthält Ganztagstermine ohne Wiederholungsregeln und reicht nur bis 31.12.2026.
 
 ### Ausfallsicherheit
 
@@ -385,7 +385,7 @@ Quellen (Stand 3. Dezember 2026): [Workers KV: Limits](https://developers.cloudf
 
 ## 15. Offene Punkte vor dem Start
 
-- [x] **.ics-URL des Müllkalenders:** Entschieden am 3. Dezember 2026: Die Quelle erlaubt kein CORS, die URL ist geheim (Worker-Secret `SRC_MUELL_ICS`), die App nutzt `GET /api/proxy/muell-ics` (Abschnitt 5).
+- [x] **.ics-URL des Müllkalenders:** Entschieden am 3. Dezember 2026: Die URL ist geheim (Worker-Secret `SRC_MUELL_ICS`), die App nutzt `GET /api/proxy/muell-ics` (Abschnitt 5).
 - [ ] **Zuordnung der Müllarten:** Wie heißen die Termine im Kalender (Feld SUMMARY)? Daraus ergibt sich die Zuordnung zu den vier Müllarten.
 - [ ] **Abhaken von unterwegs:** Die Umsetzung über den Cloudflare Worker (Abschnitt 14) ist beschlossen. Offen sind das Cloudflare-Konto samt Token, die GitHub-Pages-Adresse für `ALLOWED_ORIGIN` und ob eine Verzögerung von bis zu etwa einer Minute zwischen Handy und Tablet akzeptabel ist.
 - [x] **Farbschema im Dauerbetrieb:** Entschieden: fest dunkel (Abschnitt 10).
@@ -398,7 +398,7 @@ Quellen (Stand 3. Dezember 2026): [Workers KV: Limits](https://developers.cloudf
 
 - [x] Repository anlegen, GitHub Pages aktivieren, Icons und Referenzprototyp ablegen, leere Seite aufs Tablet bringen und den Prototyp `dashboard-layout.html` auf dem Gerät prüfen (Abschnitt 13).
 - [x] Kern und Modul-Gerüst nach „Plattform und Module“ anlegen, das Müll-Modul als erstes Modul darin, dazu ein Testmodul für die Fehlerisolation.
-- [x] Cloudflare Worker aufsetzen (Abschnitt 14) und CORS-Test der .ics-URL. Ergebnis: kein CORS, die App lädt den Kalender über `GET /api/proxy/muell-ics` (Abschnitt 5).
+- [x] Cloudflare Worker aufsetzen (Abschnitt 14) und CORS-Test der .ics-URL. Ergebnis: Die App lädt den Kalender über `GET /api/proxy/muell-ics`, weil die URL geheim ist (Abschnitt 5, CORS-Nachweis unvollständig und nicht nötig).
 - [ ] Kalender abrufen, parsen und die Termine den vier Müllarten zuordnen (inklusive Wiederholungsregeln).
 - [ ] Zustandslogik aus Abschnitt 9 als reine Funktion mit Tests für die Grenzfälle.
 - [ ] Oberfläche nach Abschnitt 10 und dem Referenzprototyp, mit echten Daten und den SVG-Icons.
