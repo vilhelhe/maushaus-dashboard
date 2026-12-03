@@ -4,7 +4,7 @@ Basisdokument für die Umsetzung mit Claude Code. Stand: 3. Dezember 2026.
 
 ## Plattform und Module (Maushaus Dashboard)
 
-Das Dashboard besteht aus einem schlanken Kern und Modulen, die jeweils eine Anzeige kapseln. Die Müllanzeige ist das erste Modul. Weitere Module sind absehbar, aber noch nicht gebaut: Wetter, Smart Home und Sensorwerte, Uhr oder Fotos.
+Das Dashboard besteht aus einem schlanken Kern und Modulen, die jeweils eine Anzeige kapseln. Die Müllanzeige ist das erste Modul, das Wetter ist als Platzhalter (feste Grafik, noch ohne Daten) das zweite. Weitere Module sind absehbar, aber noch nicht gebaut: Smart Home und Sensorwerte, Uhr oder Fotos.
 
 ### Entscheidungen
 
@@ -39,6 +39,10 @@ maushaus-dashboard/
       calendar.js         Abruf, Parsen, Cache
       ui.js               Rendern
       icons/              24 SVG-Icons
+    wetter/               Modul Wetter (Platzhalter)
+      module.js           Modul-Vertrag, zeigt nur eine feste Grafik
+      wetter.css          Stil, blendet sich auf dem Handy aus
+      platzhalter.svg     Platzhalter-Grafik (Sonne und Wolke)
   worker/
     wrangler.toml
     src/index.js          Routen, Token, CORS
@@ -80,7 +84,8 @@ export default {
 ### Raster
 
 - Vorschlag: 12 Spalten × 6 Zeilen unter der Kopfzeile. Die Aufteilung steht in `app/config.js`, je Modul mit Spalte, Zeile, Breite und Höhe in Zellen.
-- Version 1: Müll belegt alle Zellen, wie im Prototyp. Kommen Module dazu, ändert sich nur die Konfiguration. Das Müll-Modul muss dann mit seiner `minSize` auskommen.
+- Aufteilung (Entscheidung vom 3. Dezember 2026, Layout-Experiment): Müll belegt die linke Hälfte (Spalten 1 bis 6, alle 6 Zeilen) mit 2 × 2 Kacheln, das Wetter-Modul die rechte Hälfte (Spalten 7 bis 12). Der Prototyp zeigte noch Müll über die ganze Fläche. Ändert sich die Aufteilung, ändert sich nur die Konfiguration. Das Modul erfährt sein Aussehen über `config.spalten: 2` (2 × 2 statt vier in einer Reihe) und weiß nichts vom Raster.
+- `minSize` des Müll-Moduls (Beispiel 1200 × 480) gilt für die Reihe über die ganze Breite. Die halbe Breite (rund 600 × 590 Pixel) ist kleiner, dort steht das 2 × 2-Layout. Die Mindestgröße für 2 × 2 ist noch nicht festgelegt, siehe Abschnitt 15.
 - Größen: Der Kern setzt an jede Modulfläche die CSS-Variable `--u` mit 1 % der Flächenbreite. Module geben Größen als `calc(var(--u) * N)` an statt in `vw`. Bei voller Breite ist `--u` gleich 1 vw, deshalb gelten die `vw`-Werte aus Abschnitt 10 und dem Prototyp unverändert als `--u`-Werte.
 - Handy (unter 800 Pixel Breite): Der Kern stapelt die Flächen untereinander in der Reihenfolge der Konfiguration. Module lassen sich dort in der Konfiguration ausblenden. Die Darstellung des Müll-Moduls auf dem Handy steht in Abschnitt 14.
 
@@ -96,7 +101,7 @@ export default {
 | Modul | Datenquelle | Was die Architektur dafür braucht |
 | --- | --- | --- |
 | Müll | Kalender als .ics-Datei | Benannte Quelle `muell-ics` (URL geheim, Abschnitt 5), Status im Worker (Abschnitt 14) |
-| Wetter | Wetterdienst im Internet, noch zu wählen | Direktabruf, wenn der Dienst CORS erlaubt, sonst eine benannte Quelle im Worker |
+| Wetter (Platzhalter vorhanden, ohne Daten) | Wetterdienst im Internet, noch zu wählen | Direktabruf, wenn der Dienst CORS erlaubt, sonst eine benannte Quelle im Worker |
 | Smart Home und Sensorwerte | Geräte im Heimnetz, noch offen | Ein Heimserver meldet die Werte per `PUT /api/<modul>/<pfad>` an den Worker, das Modul liest sie dort |
 | Uhr, Fotos oder Ähnliches | Gerät selbst oder Bilddateien, noch offen | Reine Anzeige ohne Worker, Fotos aus dem Repository oder einem externen Speicher |
 
@@ -233,10 +238,10 @@ Jede Kachel hat genau einen von sechs Zuständen. Er ergibt sich aus dem nächst
 
 ## 10. Layout und Beschriftungen
 
-Zielgröße ist 16:10 im Querformat (auf dem Gerät 1280 × 800 CSS-Pixel, physisch 1920 × 1200). Das Müll-Modul belegt in Version 1 die gesamte Fläche unter der Kopfzeile. Alle Maße sind relativ zur Breite der Modulfläche angegeben, als `calc(var(--u) * N)` und nicht in festen Pixeln (siehe „Plattform und Module“). Die `vw`-Angaben in diesem Abschnitt und im Prototyp lesen sich als `--u`-Werte.
+Zielgröße ist 16:10 im Querformat (auf dem Gerät 1280 × 800 CSS-Pixel, physisch 1920 × 1200). Das Müll-Modul belegt die linke Hälfte der Fläche unter der Kopfzeile (2 × 2 Kacheln), rechts steht das Wetter-Modul (Raster-Abschnitt). Alle Maße sind relativ zur Breite der Modulfläche angegeben, als `calc(var(--u) * N)` und nicht in festen Pixeln (siehe „Plattform und Module“). Die `vw`-Angaben in diesem Abschnitt und im Prototyp lesen sich als `--u`-Werte.
 
 - **Kopfzeile:** Links der Wochentag groß und darunter das Datum ausgeschrieben, auf Deutsch (z. B. „Donnerstag“, „3. Dezember 2026“). Rechts die Uhrzeit als HH:MM, sehr groß, ohne Sekunden.
-- **Kacheln:** Vier gleich breite Kacheln in einer Reihe. Aufbau von oben nach unten: Name der Müllart, Icon (füllt den freien Platz), Status (fett), Hinweiszeile (klein).
+- **Kacheln:** Vier gleich große Kacheln im 2 × 2-Raster (mit `config.spalten: 2`; ohne die Option stehen sie wie im Prototyp in einer Reihe). Weil die Fläche nur die halbe Breite hat, ist `--u` halb so groß. Im 2 × 2-Layout gelten deshalb größere Faktoren: Name 4, Status 3,6, Hinweis 2,6, Stand-Zeile 2 (als `calc(var(--u) * N)`, nur ab 800 Pixel Breite). Auf dem Gerät mit 1280 × 800 sind das etwa 24, 21,5, 15,5 und 12 Pixel. Die Schriftgrößen in der nächsten Zeile gelten für die Reihe über die ganze Breite. Aufbau von oben nach unten: Name der Müllart, Icon (füllt den freien Platz), Status (fett), Hinweiszeile (klein).
 - **Schriftgrößen:** Name 2,4 vw, Status 2,2 vw, Hinweis 1,6 vw, Datum 3 vw, Uhrzeit 7 vw. Systemschrift, keine Webfonts.
 - **Farbschema:** Fest dunkel (Hintergrund #16191C, Kacheln #222629, Text #ECEEEF, gedämpfter Text #A3ABB2, Linien #343A40), unabhängig von der Systemeinstellung. Entschieden am 3. Dezember 2026. Der Prototyp zeigt zusätzlich ein helles Schema, das für die App entfällt.
 
@@ -349,9 +354,9 @@ Gestrichelt ist der optionale Kalenderabruf über den Worker. Ohne ihn lädt die
 ### Handy-Ansicht
 
 - Dieselbe Web-App unter derselben Adresse. Maßgeblich ist die Breite, nicht die Gerätekennung: Unter 800 Pixel Breite (Hochformat) schaltet das Layout um.
-- Statt vier Kacheln in einer Reihe gibt es 2 × 2 Kacheln. Die Kopfzeile wird kompakter, und die Schriftgrößen laufen über `clamp()` statt über `vw`, weil die `vw`-Werte aus Abschnitt 10 auf die Tablet-Breite zugeschnitten sind.
+- Auch das Tablet zeigt jetzt 2 × 2 Kacheln, nur auf der halben Breite. Auf dem Handy füllen die Kacheln die ganze Breite, das Wetter-Modul ist dort ausgeblendet. Die Kopfzeile wird kompakter, und die Schriftgrößen laufen über `clamp()` statt über `vw`, weil die `vw`-Werte aus Abschnitt 10 auf die Tablet-Breite zugeschnitten sind.
 - Die Kacheln sind große Touch-Ziele (mindestens 44 Pixel). Tippen schaltet „rausgestellt“ wie auf dem Tablet. Zustände, Icons und Texte sind identisch.
-- Das Tablet-Layout bleibt unverändert.
+- Die Handy-Regeln gelten nur unter 800 Pixel Breite. Die 2 × 2-Regeln für die halbe Tablet-Breite stehen in `@media (min-width: 800px)` und kommen sich nicht in die Quere.
 
 ### Sicherheit
 
@@ -394,7 +399,7 @@ Quellen (Stand 3. Dezember 2026): [Workers KV: Limits](https://developers.cloudf
 - [ ] **Abhaken von unterwegs:** Die Umsetzung über den Cloudflare Worker (Abschnitt 14) ist beschlossen. Offen sind das Cloudflare-Konto samt Token, die GitHub-Pages-Adresse für `ALLOWED_ORIGIN` und ob eine Verzögerung von bis zu etwa einer Minute zwischen Handy und Tablet akzeptabel ist.
 - [x] **Farbschema im Dauerbetrieb:** Entschieden: fest dunkel (Abschnitt 10).
 - [ ] **Fully-Kiosk-Lizenz:** Plus-Lizenz für Zeitplan und Bewegungserkennung bestätigen.
-- [ ] **Raster und Mindestgröße:** 12 × 6 Zellen und die Mindestgröße des Müll-Moduls (1200 × 480 Pixel) sind Vorschläge. Der Tablet-Viewport hat nur 1280 × 800 CSS-Pixel, die Mindestgröße ist also knapp. Sie sollten am Prototyp geprüft werden, sobald ein zweites Modul geplant wird.
+- [ ] **Raster und Mindestgröße:** 12 × 6 Zellen und die Mindestgröße des Müll-Moduls (1200 × 480 Pixel) sind Vorschläge. Der Tablet-Viewport hat nur 1280 × 800 CSS-Pixel, die Mindestgröße ist also knapp. Teilweise beantwortet am 3. Dezember 2026: Mit dem Wetter-Modul (zweites Modul) belegt Müll nur die halbe Breite und wird 2 × 2 gezeichnet. Im Browser bei 1280 × 800 ist das gut lesbar, nichts läuft über, die Kacheln sind rund 291 × 281 Pixel groß. Noch offen: der Test auf dem Gerät (vor allem Hinweis- und Stand-Zeile mit etwa 15 und 12 Pixel), eine feste Mindestgröße für 2 × 2 und ob die Aufteilung 6 + 6 Spalten bleibt.
 - [ ] **Kopfzeile:** Sie bleibt in Version 1 im Kern. Soll ein späteres Uhr-Modul sie ersetzen?
 - [ ] **Smart-Home-Anbindung:** Welche Geräte, und wie gelangen die Werte zum Worker? Das Gratis-Limit von 1.000 Schreibzugriffen pro Tag begrenzt, wie oft Werte geschrieben werden dürfen.
 

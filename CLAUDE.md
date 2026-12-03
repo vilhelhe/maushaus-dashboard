@@ -1,6 +1,6 @@
 # Maushaus Dashboard
 
-Dashboard für ein altes Fire HD 10 (7. Generation, 2017), das dauerhaft Informationen anzeigt. Das erste Modul zeigt, welcher Müll morgen rausgebracht werden muss. Weitere Module (Wetter, Smart Home und Sensorwerte, Uhr oder Fotos) sind absehbar, aber noch nicht gebaut.
+Dashboard für ein altes Fire HD 10 (7. Generation, 2017), das dauerhaft Informationen anzeigt. Das erste Modul zeigt, welcher Müll morgen rausgebracht werden muss. Das Wetter ist als Platzhalter (feste Grafik, noch ohne Daten) das zweite Modul. Weitere Module (Smart Home und Sensorwerte, Uhr oder Fotos) sind absehbar, aber noch nicht gebaut.
 
 Maßgeblich ist das Architekturdokument `docs/ARCHITEKTUR.md`. Bei einem Widerspruch zwischen dieser Datei und dem Dokument gilt das Dokument. Entscheidungen daraus werden nicht stillschweigend geändert: erst fragen, dann das Dokument mit anpassen.
 
@@ -37,6 +37,7 @@ maushaus-dashboard/
   app/                    Kern: main.js, layout.js, store.js, sync.js, config.js
   modules/
     muell/                Modul Müll: module.js, config.js, state.js, calendar.js, ui.js, icons/
+    wetter/               Modul Wetter (Platzhalter): module.js, wetter.css, platzhalter.svg
   worker/                 wrangler.toml, src/index.js, src/modules/muell.js
   docs/                   ARCHITEKTUR.md
 ```
@@ -82,7 +83,7 @@ Das Abhaken von unterwegs (Handy) ist eine Muss-Anforderung.
 - **Daten:** KV-Schlüssel `<modul>:<pfad>`, z. B. `muell:done/gelb`. Der Müll-Eintrag hat die Form `{ pickup, done, updatedAt }`. Der Client schickt `done` immer explizit als `true` oder `false`, nie „umschalten“. Einträge laufen nach 7 Tagen ab.
 - **Abgleich:** Tippen ändert sofort lokal, danach folgt der `PUT`. Schlägt er fehl, gilt die Änderung als ausstehend und wird später wiederholt. Ein ausstehender lokaler Eintrag gewinnt immer, sonst entscheidet `updatedAt` des Workers. Das Tablet fragt `GET /api/state` jede Minute ab, das Handy beim Öffnen und beim Zurückkehren in den Vordergrund.
 - **Limits im Gratis-Tarif:** 100.000 Worker-Anfragen pro Tag, 100.000 KV-Lesezugriffe und nur 1.000 KV-Schreibzugriffe pro Tag. Schreibzugriffe sparsam einsetzen.
-- **Handy-Ansicht:** Unter 800 Pixel Breite 2 × 2 Kacheln, kompaktere Kopfzeile, Schriftgrößen über `clamp()`, Touch-Ziele von mindestens 44 Pixel. Das Tablet-Layout bleibt unverändert.
+- **Handy-Ansicht:** Unter 800 Pixel Breite 2 × 2 Kacheln, kompaktere Kopfzeile, Schriftgrößen über `clamp()`, Touch-Ziele von mindestens 44 Pixel. Das Wetter-Modul ist dort ausgeblendet. Tablet: Müll belegt die linke Hälfte als 2 × 2 (`config.spalten: 2`, Regeln in `@media (min-width: 800px)` mit größeren `--u`-Faktoren), rechts steht der Wetter-Platzhalter (Entscheidung vom 3. Dezember 2026, Raster-Abschnitt und Abschnitt 10 im Dokument).
 
 ## Tests und Abnahme
 
@@ -106,7 +107,7 @@ Die maßgebliche Liste steht in Abschnitt 16 des Dokuments. Kurzfassung:
 
 ## Offene Punkte (nicht selbst entscheiden)
 
-- Raster (12 × 6 Zellen) und Mindestgröße des Müll-Moduls (1200 × 480 Pixel) sind Vorschläge. Der Tablet-Viewport hat nur 1280 × 800 CSS-Pixel, die Mindestgröße ist also knapp.
+- Raster (12 × 6 Zellen) und Mindestgröße des Müll-Moduls (1200 × 480 Pixel) sind Vorschläge. Der Tablet-Viewport hat nur 1280 × 800 CSS-Pixel, die Mindestgröße ist also knapp. Müll läuft jetzt auf der halben Breite als 2 × 2 und ist im Browser gut lesbar; offen sind der Gerätetest, eine feste Mindestgröße für 2 × 2 und die Aufteilung 6 + 6 Spalten.
 - Bleibt die Kopfzeile im Kern, oder ersetzt sie später ein Uhr-Modul?
 - Smart-Home-Anbindung: Welche Geräte, und wie kommen die Werte zum Worker?
 - Fully-Kiosk-Plus-Lizenz für Zeitplan und Bewegungserkennung.
