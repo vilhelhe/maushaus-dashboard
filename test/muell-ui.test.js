@@ -26,7 +26,8 @@ test('muell.css: Tablet-Größen nur als calc(var(--u) * N), Handy-Block nur mit
   // Der Handy-Block (@media max-width: 799px, steht am Ende der Datei) darf px und vw in clamp() nutzen.
   var i = css.indexOf('@media (max-width: 799px)');
   assert.ok(i > 0, 'Handy-Block fehlt');
-  var tablet = css.slice(0, i);
+  // Die Bedingung "min-width: 800px" selbst ist eine Media-Query und keine Größe: nicht mitprüfen.
+  var tablet = css.slice(0, i).replace('@media (min-width: 800px)', '');
   var handy = css.slice(i);
   assert.ok(!/\d\s*(px|vw|vh)\b/.test(tablet), 'feste Einheit im Tablet-Teil gefunden');
   // Im Handy-Block stehen Schriftgrößen immer als clamp(), nie als feste Zahl.

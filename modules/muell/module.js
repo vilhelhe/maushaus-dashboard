@@ -41,10 +41,13 @@ function ladeIconsVor(doc) {
 }
 
 // Gerüst einmal bauen: pro Müllart eine Kachel mit Verweisen auf ihre Teile, darunter die Stand-Zeile.
-function baueGeruest(el) {
+// ctx.config.spalten === 2: Kacheln im 2 × 2-Raster (schmale Fläche, z. B. halbe Breite),
+// sonst vier in einer Reihe. Das Modul erfährt nur das gewünschte Aussehen, nichts vom Raster.
+function baueGeruest(el, ctx) {
   var doc = el.ownerDocument;
   ladeIconsVor(doc);
-  var wurzel = baue(doc, 'div', 'muell');
+  var zweiSpaltig = !!(ctx && ctx.config && ctx.config.spalten === 2);
+  var wurzel = baue(doc, 'div', zweiSpaltig ? 'muell muell-2x2' : 'muell');
   var reihe = baue(doc, 'div', 'muell-reihe');
   var g = { wurzel: wurzel, kacheln: null, stand: null, standStand: {}, daten: null, ctx: null };
   g.kacheln = ARTEN.map(function (art) {
@@ -110,7 +113,7 @@ function zeigeZustand(k, z) {
 function zeichne(el, daten, ctx) {
   var g = el.__muell;
   // Neu bauen, wenn noch nichts da ist oder der Kern die Fläche geleert hat (Fehleranzeige).
-  if (!g || g.wurzel.parentNode !== el) g = el.__muell = baueGeruest(el);
+  if (!g || g.wurzel.parentNode !== el) g = el.__muell = baueGeruest(el, ctx);
   g.daten = daten;
   g.ctx = ctx;
 

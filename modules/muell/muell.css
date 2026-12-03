@@ -77,6 +77,23 @@
 .stand-alt { color: var(--warn); font-weight: 700; opacity: 1; }
 .stand-fehler { color: var(--alarm); font-weight: 700; opacity: 1; }
 
+/* Tablet, halbe Breite (Layout-Experiment): ctx.config.spalten = 2 setzt die Klasse muell-2x2.
+   Die Fläche ist nur halb so breit, also ist --u halb so groß. Dafür sind die Faktoren hier
+   etwa doppelt so groß wie bei voller Breite, und die Kacheln stehen als 2 × 2 statt in einer Reihe.
+   Nur ab 800 Pixel: Auf dem Handy bekommt das Modul dieselbe Konfiguration, dort gilt der Handy-Block. */
+@media (min-width: 800px) {
+  .muell-2x2 .muell-reihe {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: calc(var(--u) * 2.4);
+  }
+  .muell-2x2 .muell-kachel { padding: calc(var(--u) * 2) calc(var(--u) * 1.4); border-radius: calc(var(--u) * 2.4); }
+  .muell-2x2 .muell-name { font-size: calc(var(--u) * 4); }
+  .muell-2x2 .muell-status { font-size: calc(var(--u) * 3.6); }
+  .muell-2x2 .muell-hinweis { font-size: calc(var(--u) * 2.6); min-height: calc(var(--u) * 3.4); }
+  .muell-2x2 .muell-stand { font-size: calc(var(--u) * 2); min-height: calc(var(--u) * 3.6); padding-top: calc(var(--u) * 1.4); }
+}
+
 /* Handy-Ansicht (Abschnitt 14): unter 800 Pixel Breite 2 × 2 Kacheln. Die Kacheln sind große
    Touch-Ziele (weit über 44 Pixel). Schriften über clamp() statt --u, weil --u auf dem Handy
    winzig wäre. Zustände, Icons und Texte sind identisch zum Tablet. */

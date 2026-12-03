@@ -55,6 +55,18 @@ var TERMINE = {
 };
 function daten(geladenAm) { return { termine: TERMINE, geladenAm: geladenAm || '2026-12-03T10:02:00.000Z' }; }
 
+test('config.spalten = 2 setzt die Klasse muell-2x2, sonst bleibt es bei "muell"', function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  var zeit = berlin('2026-12-03', 18);
+  var voll = knoten();
+  muell.render(voll, daten(), ctx(store, zeit));
+  assert.equal(voll.children[0].className, 'muell');
+  var halb = knoten();
+  muell.render(halb, daten(), ctx(store, zeit, { spalten: 2 }));
+  assert.equal(halb.children[0].className, 'muell muell-2x2');
+  assert.equal(halb.children[0].children[0].children.length, 4); // weiter vier Kacheln
+});
+
 test('Tippen schaltet gelb von tomorrow auf done und zurück, gespeichert mit ausdrücklichem done', function () {
   var store = erzeugeStore('muell', fakeSpeicher());
   var el = knoten();
