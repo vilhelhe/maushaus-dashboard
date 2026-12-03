@@ -271,7 +271,7 @@ Abnahmekriterien:
 
 ## 13. Kompatibilität, Sonderfälle und Fehlerzustände
 
-Der Prototyp nutzt moderne CSS-Funktionen wie `aspect-ratio`. Die WebView des Fire HD 10 (7. Generation, Android 5.1) kann dafür zu alt sein. Deshalb wird der Prototyp vor der Entwicklung auf dem Gerät geprüft, zuerst im Silk-Browser, dann in Fully Kiosk. Ergebnis am 3. Dezember 2026: Der Selbsttest läuft in Silk und in Fully Kiosk 1.59.2 ohne Fehler, der Prototyp wurde in Silk geprüft. Silk hat eine eigene Engine, Fully nutzt die System-WebView, deshalb zählt für den Prototyp das Ergebnis in Fully. Zeigt er sich dort fehlerhaft, bekommt die App Rückfallwerte (z. B. eine feste Höhe statt `aspect-ratio`) und verzichtet auf neuere Funktionen. Maßstab ist das Gerät, nicht der Desktop-Browser.
+Der Prototyp nutzt moderne CSS-Funktionen wie `aspect-ratio`. Die WebView des Fire HD 10 (7. Generation, Android 5.1) kann dafür zu alt sein. Deshalb wird der Prototyp vor der Entwicklung auf dem Gerät geprüft, zuerst im Silk-Browser, dann in Fully Kiosk. Ergebnis am 3. Dezember 2026: Der Selbsttest läuft in Silk und in Fully Kiosk 1.59.2 ohne Fehler, der Prototyp sieht in Silk und in Fully Kiosk richtig aus (vier Kacheln, Icons sichtbar, nichts abgeschnitten, kein Scrollen). Silk hat eine eigene Engine, Fully nutzt die System-WebView, deshalb zählt für den Prototyp das Ergebnis in Fully. Zeigt er sich dort fehlerhaft, bekommt die App Rückfallwerte (z. B. eine feste Höhe statt `aspect-ratio`) und verzichtet auf neuere Funktionen. Maßstab ist das Gerät, nicht der Desktop-Browser.
 
 - **Stand-Anzeige:** Eine kleine Zeile am unteren Rand zeigt, wann der Kalender zuletzt erfolgreich geladen wurde (z. B. „Stand: heute 11:02“). Ist der Stand älter als 24 Stunden (Konstante in der Konfiguration), wird die Zeile auffällig. Bei frischen Daten bleibt sie unaufdringlich.
 - **Kalender zu Ende:** Gibt es für eine Müllart keinen künftigen Termin mehr (typisch zum Jahreswechsel), zeigt die Kachel grau „Kalender endet am TT.MM.“ mit dem Datum des letzten Termins. Kein Fehler und kein „NaN“.
@@ -394,7 +394,7 @@ Quellen (Stand 3. Dezember 2026): [Workers KV: Limits](https://developers.cloudf
 
 ## 16. Vorschlag für die Arbeitsreihenfolge mit Claude Code
 
-- [ ] Repository anlegen, GitHub Pages aktivieren, Icons und Referenzprototyp ablegen, leere Seite aufs Tablet bringen und den Prototyp `dashboard-layout.html` auf dem Gerät prüfen (Abschnitt 13).
+- [x] Repository anlegen, GitHub Pages aktivieren, Icons und Referenzprototyp ablegen, leere Seite aufs Tablet bringen und den Prototyp `dashboard-layout.html` auf dem Gerät prüfen (Abschnitt 13).
 - [ ] Kern und Modul-Gerüst nach „Plattform und Module“ anlegen, das Müll-Modul als erstes Modul darin, dazu ein Testmodul für die Fehlerisolation.
 - [ ] Cloudflare Worker aufsetzen (Abschnitt 14) und CORS-Test der .ics-URL. Je nach Ergebnis lädt die App den Kalender direkt oder über `GET /api/proxy/muell-ics`.
 - [ ] Kalender abrufen, parsen und die Termine den vier Müllarten zuordnen (inklusive Wiederholungsregeln).

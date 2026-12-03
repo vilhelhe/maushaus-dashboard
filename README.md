@@ -9,4 +9,4 @@ Das erste Modul zeigt, welcher Müll morgen rausgebracht werden muss.
 
 Reine Web-App (HTML, CSS, JavaScript) ohne Build-Schritt, ausgeliefert über GitHub Pages.
 
-**Status:** Im Aufbau (Schritt 1: Gerätetest).
+**Status:** Im Aufbau (Schritt 1 abgeschlossen, weiter mit Schritt 2: Kern und Modul-Gerüst).
