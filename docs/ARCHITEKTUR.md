@@ -395,7 +395,7 @@ Quellen (Stand 3. Dezember 2026): [Workers KV: Limits](https://developers.cloudf
 ## 16. Vorschlag für die Arbeitsreihenfolge mit Claude Code
 
 - [x] Repository anlegen, GitHub Pages aktivieren, Icons und Referenzprototyp ablegen, leere Seite aufs Tablet bringen und den Prototyp `dashboard-layout.html` auf dem Gerät prüfen (Abschnitt 13).
-- [ ] Kern und Modul-Gerüst nach „Plattform und Module“ anlegen, das Müll-Modul als erstes Modul darin, dazu ein Testmodul für die Fehlerisolation.
+- [x] Kern und Modul-Gerüst nach „Plattform und Module“ anlegen, das Müll-Modul als erstes Modul darin, dazu ein Testmodul für die Fehlerisolation.
 - [ ] Cloudflare Worker aufsetzen (Abschnitt 14) und CORS-Test der .ics-URL. Je nach Ergebnis lädt die App den Kalender direkt oder über `GET /api/proxy/muell-ics`.
 - [ ] Kalender abrufen, parsen und die Termine den vier Müllarten zuordnen (inklusive Wiederholungsregeln).
 - [ ] Zustandslogik aus Abschnitt 9 als reine Funktion mit Tests für die Grenzfälle.
