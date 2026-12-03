@@ -386,7 +386,7 @@ Quellen (Stand 3. Dezember 2026): [Workers KV: Limits](https://developers.cloudf
 ## 15. Offene Punkte vor dem Start
 
 - [x] **.ics-URL des Müllkalenders:** Entschieden am 3. Dezember 2026: Die URL ist geheim (Worker-Secret `SRC_MUELL_ICS`), die App nutzt `GET /api/proxy/muell-ics` (Abschnitt 5).
-- [ ] **Zuordnung der Müllarten:** Wie heißen die Termine im Kalender (Feld SUMMARY)? Daraus ergibt sich die Zuordnung zu den vier Müllarten.
+- [x] **Zuordnung der Müllarten:** Entschieden am 3. Dezember 2026. Die Bezeichnung (Feld SUMMARY) wird vor dem Vergleich von Leerzeichen am Rand befreit. `Gelber Sack` → `gelb`, `Hausmüll` → `rest`, `Bioabfall` → `bio`, `Papiermüll` → `papier`. Alle anderen Termine (`Sonderabfall`, `Sperrmüll (auf Abruf)`, `Elektroschrott (auf Abruf)`) werden ignoriert.
 - [ ] **Abhaken von unterwegs:** Die Umsetzung über den Cloudflare Worker (Abschnitt 14) ist beschlossen. Offen sind das Cloudflare-Konto samt Token, die GitHub-Pages-Adresse für `ALLOWED_ORIGIN` und ob eine Verzögerung von bis zu etwa einer Minute zwischen Handy und Tablet akzeptabel ist.
 - [x] **Farbschema im Dauerbetrieb:** Entschieden: fest dunkel (Abschnitt 10).
 - [ ] **Fully-Kiosk-Lizenz:** Plus-Lizenz für Zeitplan und Bewegungserkennung bestätigen.

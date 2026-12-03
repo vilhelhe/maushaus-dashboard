@@ -68,6 +68,7 @@ Jede Kachel hat genau einen von sechs Zuständen:
 - Icons liegen unter `modules/muell/icons/<präfix>-<state>.svg` (24 Dateien, ViewBox 200 × 240). Farben über die CSS-Variablen `--bin`, `--bin-dark`, `--bag` mit festen Standardwerten. Grau sind `inactive` und `missed` immer.
 - Das Layout aus `dashboard-layout.html` und `muelltonnen-icons.zip` ist die verbindliche visuelle Referenz, Beschriftungen stehen in Abschnitt 10 des Dokuments.
 - **Kalender:** Die .ics-URL wird live abgerufen und mit `ical.js` geparst. Termine sind meist ganztägig (`DTSTART;VALUE=DATE`) und werden als reines Datum behandelt, nie nach UTC umgerechnet. Wiederholungsregeln, `EXDATE`, `RECURRENCE-ID` und verschobene Termine werden berücksichtigt. Die URL ist geheim, die App lädt immer über `GET /api/proxy/muell-ics` (Entscheidung am 3. Dezember 2026, Abschnitt 5).
+- **Zuordnung (SUMMARY, ohne Leerzeichen am Rand):** `Gelber Sack` → `gelb`, `Hausmüll` → `rest`, `Bioabfall` → `bio`, `Papiermüll` → `papier`. Alle anderen Termine werden ignoriert. Der Kalender reicht nur bis 31.12.2026.
 - **Fehlerfälle:** Letzte erfolgreiche Daten im `localStorage` zwischenspeichern. Eine Stand-Zeile zeigt, wann zuletzt geladen wurde, und wird nach über 24 Stunden auffällig. Endet der Kalender, zeigt die Kachel „Kalender endet am TT.MM.“. Ohne Netz und ohne Cache zeigt sie „Keine Daten“. Es darf nie eine falsche Auskunft erscheinen.
 
 ## Worker und Synchronisierung
@@ -105,7 +106,6 @@ Die maßgebliche Liste steht in Abschnitt 16 des Dokuments. Kurzfassung:
 
 ## Offene Punkte (nicht selbst entscheiden)
 
-- Wie heißen die Termine im Kalender (Feld SUMMARY), damit sie den vier Müllarten zugeordnet werden können?
 - Raster (12 × 6 Zellen) und Mindestgröße des Müll-Moduls (1200 × 480 Pixel) sind Vorschläge. Der Tablet-Viewport hat nur 1280 × 800 CSS-Pixel, die Mindestgröße ist also knapp.
 - Bleibt die Kopfzeile im Kern, oder ersetzt sie später ein Uhr-Modul?
 - Smart-Home-Anbindung: Welche Geräte, und wie kommen die Werte zum Worker?
