@@ -222,7 +222,7 @@ Jede Kachel hat genau einen von sechs Zuständen. Er ergibt sich aus dem nächst
 | warning-evening | Abholung morgen, ab 20:00 Uhr, nicht rausgestellt | Wie tomorrow, dazu gelbes Warndreieck (#F59E0B) |
 | warning-morning | Abholung heute, vor 12:00 Uhr, nicht rausgestellt | Wie tomorrow, dazu rotes Warndreieck (#DC2626) |
 | done | Abholung heute oder morgen, rausgestellt | Farbige Tonne, offen und gefüllt, ohne Schein, grüner Haken |
-| missed | Abholung heute, ab 12:00 Uhr, nicht rausgestellt | Graue, geschlossene Tonne mit grauem Uhr-Badge |
+| missed | Abholung heute, ab 12:00 Uhr, nicht rausgestellt | Graue, geschlossene Tonne mit grauem Uhr-Badge. Antippbar: wer es nur vergessen hat zu markieren, kann noch abhaken (dann done). |
 
 - Pro Müllart zählt der nächste Termin ab heute. Liegt er heute oder morgen, gilt die Tabelle, sonst inactive mit „in N Tagen“ (N = Tage bis zum Termin).
 - „Rausgestellt“ hat Vorrang: Ist die Tonne markiert, ist der State done, egal zu welcher Uhrzeit.
@@ -255,7 +255,7 @@ Zielgröße ist 16:10 im Querformat (auf dem Gerät 1280 × 800 CSS-Pixel, physi
 
 ## 11. Interaktion und Aktualisierung
 
-- Tippen auf eine Kachel in den States tomorrow, warning-evening, warning-morning oder done schaltet zwischen „rausgestellt“ und „nicht rausgestellt“ um. inactive und missed reagieren nicht.
+- Tippen auf eine Kachel in den States tomorrow, warning-evening, warning-morning, missed oder done schaltet zwischen „rausgestellt“ und „nicht rausgestellt“ um. inactive reagiert nicht. Bei missed gilt das seit dem 3. Dezember 2026 (Entscheidung des Nutzers): Man hat vielleicht nur vergessen zu haken. „Rausgestellt“ hat Vorrang, die Kachel zeigt dann done („Heute“, „Draußen“), und ein weiteres Tippen macht daraus wieder missed.
 - Die Markierung wird zentral im Worker gespeichert (Abschnitt 14). Lokal liegt sie als Zwischenspeicher im `StatusStore` des Moduls (`localStorage` unter `maushaus:muell`, Pfad `done/<art>`, Form `{ pickup, done, updatedAt }` wie in Abschnitt 14). Sie gilt nur, solange `pickup` dem aktuellen nächsten Termin entspricht. Das setzt den Reset um Mitternacht um; abgelaufene Einträge (Abholdatum vor heute) werden beim Zeichnen gelöscht. Tippen speichert `done` immer ausdrücklich als `true` oder `false`. Der Kalender-Cache liegt im selben Store unter `kalender` als `{ termine, geladenAm }`.
 - Die Uhrzeit aktualisiert sich jede Minute, und bei jedem Minutenwechsel werden die Zustände neu berechnet, damit 12:00 und 20:00 Uhr greifen. Der Kalender wird stündlich neu geladen, um Mitternacht rendert die App neu.
 - Die Web-App steuert das Display nicht. Ein- und Ausschalten übernimmt Fully Kiosk (Abschnitt 6).

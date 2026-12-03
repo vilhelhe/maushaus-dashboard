@@ -13,8 +13,9 @@ import { kachelZustand, berlinJetzt } from './state.js';
 import { ARTEN, STATES, ICON_ORDNER } from './config.js';
 import { istRausgestellt, neuerEintrag, istVeraltet, pruefeCache, standZeile, standMitSync } from './status.js';
 
-// In diesen States reagiert die Kachel aufs Tippen (inactive und missed nicht).
-var ANTIPPBAR = { 'tomorrow': 1, 'warning-evening': 1, 'warning-morning': 1, 'done': 1 };
+// In diesen States reagiert die Kachel aufs Tippen (nur inactive nicht). Auch bei missed lässt sich
+// noch abhaken: vielleicht wurde nur vergessen, es zu markieren (done hat Vorrang, siehe state.js).
+var ANTIPPBAR = { 'tomorrow': 1, 'warning-evening': 1, 'warning-morning': 1, 'done': 1, 'missed': 1 };
 
 function eintragPfad(art) {
   return 'done/' + art.key;

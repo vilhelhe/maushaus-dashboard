@@ -61,7 +61,7 @@ Jede Kachel hat genau einen von sechs Zuständen:
 | `done` | Abholung heute oder morgen, rausgestellt |
 | `missed` | Abholung heute, ab 12:00 Uhr, nicht rausgestellt |
 
-- „Rausgestellt“ hat Vorrang vor allen Uhrzeit-Zuständen. Tippen auf `tomorrow`, `warning-evening`, `warning-morning` oder `done` schaltet um, `inactive` und `missed` reagieren nicht.
+- „Rausgestellt“ hat Vorrang vor allen Uhrzeit-Zuständen. Tippen auf `tomorrow`, `warning-evening`, `warning-morning`, `missed` oder `done` schaltet um, nur `inactive` reagiert nicht (bei `missed` kann man noch abhaken, falls es nur vergessen wurde; Entscheidung vom 3. Dezember 2026).
 - Die Schwellen 12 und 20 Uhr stehen als Konstanten in `modules/muell/config.js`. Maßgeblich ist die Gerätezeit in Europe/Berlin.
 - Die Markierung hängt am Abholdatum und gilt nur, solange es dem aktuellen nächsten Termin entspricht. Das setzt den Reset um Mitternacht nach dem Abholtermin um, auch bei verschobenen Terminen.
 - `inactive` zeigt „in N Tagen“, `missed` zeigt die nächste Abholung relativ.

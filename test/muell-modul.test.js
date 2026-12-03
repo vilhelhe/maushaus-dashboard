@@ -86,19 +86,35 @@ test('Die Markierung übersteht ein Neuladen (neues Fenster, gleicher Speicher)'
   assert.match(teile(el2).kacheln[0].klasse(), /s-done/);
 });
 
-test('inactive und missed reagieren nicht aufs Tippen', function () {
+test('inactive reagiert nicht aufs Tippen', function () {
   var store = erzeugeStore('muell', fakeSpeicher());
   var el = knoten();
-  // 5.12. 13 Uhr: rest ist heute und verpasst, bio ist inactive
+  // 5.12. 13 Uhr: bio ist inactive
+  muell.render(el, daten(), ctx(store, berlin('2026-12-05', 13)));
+  var t = teile(el);
+  assert.match(t.kacheln[2].klasse(), /s-inactive/);
+  assert.doesNotMatch(t.kacheln[2].klasse(), /antippbar/);
+  t.kacheln[2].tippe();
+  assert.equal(store.read('done/bio'), undefined);
+});
+
+test('missed lässt sich noch abhaken (vergessen) und wieder zurücknehmen', function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  var el = knoten();
+  // 5.12. 13 Uhr: rest ist heute und verpasst
   muell.render(el, daten(), ctx(store, berlin('2026-12-05', 13)));
   var t = teile(el);
   assert.match(t.kacheln[1].klasse(), /s-missed/);
-  assert.match(t.kacheln[2].klasse(), /s-inactive/);
-  assert.doesNotMatch(t.kacheln[1].klasse(), /antippbar/);
+  assert.match(t.kacheln[1].klasse(), /antippbar/);
   t.kacheln[1].tippe();
-  t.kacheln[2].tippe();
-  assert.equal(store.read('done/rest'), undefined);
-  assert.equal(store.read('done/bio'), undefined);
+  assert.deepEqual([store.read('done/rest').pickup, store.read('done/rest').done], ['2026-12-05', true]);
+  t = teile(el);
+  assert.match(t.kacheln[1].klasse(), /s-done/);
+  assert.equal(t.kacheln[1].status, 'Heute');
+  assert.equal(t.kacheln[1].hinweis, 'Draußen');
+  t.kacheln[1].tippe();
+  assert.equal(store.read('done/rest').done, false);
+  assert.match(teile(el).kacheln[1].klasse(), /s-missed/);
 });
 
 test('Reset: Markierung vom Abholtag wird am Folgetag ignoriert und gelöscht', function () {
