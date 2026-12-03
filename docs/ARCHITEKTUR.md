@@ -13,7 +13,7 @@ Das Dashboard besteht aus einem schlanken Kern und Modulen, die jeweils eine Anz
 | Name | Maushaus Dashboard, Repository `maushaus-dashboard` |
 | Aufbau | Schlanker Kern plus Module in festen Ordnern. Kein Plugin-System, kein dynamisches Nachladen. |
 | Bildschirm | Raster: mehrere Module sind gleichzeitig sichtbar |
-| Auslieferung | Zuerst ohne Build: ES-Module direkt von GitHub Pages. Der Gerätetest aus Abschnitt 13 entscheidet. Ist die WebView zu alt, kommt ein Build dazu (esbuild, Ziel ES2017). |
+| Auslieferung | Zuerst ohne Build: ES-Module direkt von GitHub Pages. Der Gerätetest aus Abschnitt 13 hat in Fully Kiosk 1.59.2 bestanden, vorerst ist kein Build nötig. Zeigt sich später ein Problem auf dem Gerät, kommt ein Build dazu (esbuild, Ziel ES2017). |
 | Backend | Ein gemeinsamer Cloudflare Worker für alle Module (Abschnitt 14) |
 | Absehbare Module | Müll (erstes), Wetter, Smart Home und Sensorwerte, Uhr oder Fotos |
 
@@ -104,7 +104,7 @@ export default {
 - Das Müll-Modul spricht nur über den Modul-Vertrag mit dem Rest. Direkte Zugriffe auf `localStorage`, die Worker-Adresse oder das Raster gibt es dort nicht.
 - Ein Testmodul, das nur einen festen Text zeigt, lässt sich allein über die Konfiguration einbinden und erscheint im Raster.
 - Wirft ein Modul einen Fehler, zeigt nur seine Fläche eine Fehlermeldung. Die anderen laufen weiter.
-- Die App startet ohne Build auf dem Fire HD 10. Falls nicht, ist die Entscheidung für den Build getroffen und im Dokument festgehalten.
+- Die App startet ohne Build auf dem Fire HD 10 (7. Generation). Der Selbsttest in Fully Kiosk 1.59.2 hat das am 3. Dezember 2026 bestätigt. Sollte sich später etwas ändern, wird die Entscheidung für den Build im Dokument festgehalten.
 
 ## 1. Ziel
 
@@ -116,7 +116,7 @@ Das Dashboard heißt **Maushaus Dashboard** und ist von Anfang an modular aufgeb
 
 | Thema | Entscheidung |
 | --- | --- |
-| Zielgerät | Fire HD 10 (2019, 9. Generation) |
+| Zielgerät | Fire HD 10 (7. Generation, 2017), Fire OS 5.7.1.0 (Android 5.1) |
 | Plattform | Reine Web-App (HTML, CSS, JavaScript), keine native App |
 | Anzeige auf dem Tablet | Fully Kiosk Browser (Sideload) im Kiosk-Modus |
 | Hosting | GitHub Pages (statisch, HTTPS) |
@@ -126,9 +126,9 @@ Das Dashboard heißt **Maushaus Dashboard** und ist von Anfang an modular aufgeb
 
 ## 3. Zielgerät und technische Leitplanken
 
-Das Fire HD 10 von 2019 hat ein 10,1-Zoll-Display mit **1920 × 1200 Pixeln** (Querformat), 2 GB RAM und läuft mit Fire OS 7 (Android-9-Basis). Daraus folgen diese Vorgaben:
+Das Fire HD 10 der 7. Generation (2017) hat ein 10,1-Zoll-Display mit **1920 × 1200 Pixeln** (16:10, Querformat), 2 GB RAM und läuft mit Fire OS 5.7.1.0 (Android-5.1-Basis). Für dieses Gerät gibt es keine Updates mehr. Im Gerätetest meldete Fully Kiosk einen Viewport von **1280 × 800 CSS-Pixeln** (gleiches Seitenverhältnis, die Pixeldichte rechnet um). Maßgeblich für das Layout sind deshalb relative Einheiten und diese 16:10-Fläche, nicht feste Pixel. Daraus folgen diese Vorgaben:
 
-- **Feste Zielauflösung:** Layout für 1920 × 1200 im Querformat auslegen, mit relativen Einheiten (`vw`, `vh`, `rem`), damit es auch bei abweichender Browser-Viewport-Größe sauber skaliert. Das Hochformat gibt es nur in der Handy-Ansicht (Abschnitt 14).
+- **Feste Zielfläche:** Layout für 16:10 im Querformat auslegen (Viewport 1280 × 800 CSS-Pixel auf dem Gerät, 1920 × 1200 physische Pixel), mit relativen Einheiten (`vw`, `vh`, `rem`), damit es auch bei abweichender Browser-Viewport-Größe sauber skaliert. Das Hochformat gibt es nur in der Handy-Ansicht (Abschnitt 14).
 - **Konservatives JavaScript:** Die WebView des Geräts ist ein älteres Chromium. Deshalb ohne Build-Schritt arbeiten oder auf ein altes Ziel transpilieren (ES2017 reicht). Keine experimentellen CSS- oder JS-Features, keine Abhängigkeit von neuen APIs.
 - **Schlank und leicht:** Wenige Abhängigkeiten, keine großen Frameworks, keine schweren Animationen. Das Gerät hat wenig Arbeitsspeicher und soll monatelang durchlaufen.
 - **Lesbarkeit aus der Entfernung:** Sehr große Schrift, hoher Kontrast, klare Farben pro Müllart. Das Display ist ein LCD, Einbrennen ist kein Thema.
@@ -138,7 +138,7 @@ Das Fire HD 10 von 2019 hat ein 10,1-Zoll-Display mit **1920 × 1200 Pixeln** (Q
 
 ### Fully Kiosk Browser
 
-- Installation per Sideloading (Entwickleroptionen, "Apps aus unbekannten Quellen" erlauben). Fully Kiosk ist der Quasi-Standard für diesen Zweck. Der Kiosk-Modus ist die Basis, einzelne Funktionen (Bewegungserkennung, Zeitpläne) erfordern die kostenpflichtige Plus-Lizenz.
+- Installation per Sideloading ("Apps aus unbekannten Quellen" erlauben). Auf Fire OS 5 (Android 5.1) ist **Version 1.59.2** die letzte installierbare, neuere Versionen scheitern mit „Problem beim Parsen des Pakets“. Fully ist nicht im Amazon Appstore. Die Plus-Lizenz lässt sich auf Android 5 laut Hersteller nicht mehr neu aktivieren oder deaktivieren (vor Schritt 9 klären). Fully Kiosk ist der Quasi-Standard für diesen Zweck. Der Kiosk-Modus ist die Basis, einzelne Funktionen (Bewegungserkennung, Zeitpläne) erfordern die kostenpflichtige Plus-Lizenz.
 - Start-URL ist die GitHub-Pages-Adresse der Web-App.
 - Einzustellen: Vollbild, Autostart nach Neustart, Bildschirm dauerhaft an während der aktiven Zeiten, regelmäßiges Neuladen der Seite als Rückfallebene.
 
@@ -227,7 +227,7 @@ Jede Kachel hat genau einen von sechs Zuständen. Er ergibt sich aus dem nächst
 
 ## 10. Layout und Beschriftungen
 
-Zielgröße ist 1920 × 1200 Pixel im Querformat (16:10). Das Müll-Modul belegt in Version 1 die gesamte Fläche unter der Kopfzeile. Alle Maße sind relativ zur Breite der Modulfläche angegeben, als `calc(var(--u) * N)` und nicht in festen Pixeln (siehe „Plattform und Module“). Die `vw`-Angaben in diesem Abschnitt und im Prototyp lesen sich als `--u`-Werte.
+Zielgröße ist 16:10 im Querformat (auf dem Gerät 1280 × 800 CSS-Pixel, physisch 1920 × 1200). Das Müll-Modul belegt in Version 1 die gesamte Fläche unter der Kopfzeile. Alle Maße sind relativ zur Breite der Modulfläche angegeben, als `calc(var(--u) * N)` und nicht in festen Pixeln (siehe „Plattform und Module“). Die `vw`-Angaben in diesem Abschnitt und im Prototyp lesen sich als `--u`-Werte.
 
 - **Kopfzeile:** Links der Wochentag groß und darunter das Datum ausgeschrieben, auf Deutsch (z. B. „Donnerstag“, „3. Dezember 2026“). Rechts die Uhrzeit als HH:MM, sehr groß, ohne Sekunden.
 - **Kacheln:** Vier gleich breite Kacheln in einer Reihe. Aufbau von oben nach unten: Name der Müllart, Icon (füllt den freien Platz), Status (fett), Hinweiszeile (klein).
@@ -267,11 +267,11 @@ Abnahmekriterien:
 - Alle sechs States erscheinen mit echten Kalenderdaten richtig, besonders an den Grenzen 19:59 und 20:00 Uhr sowie 11:59 und 12:00 Uhr.
 - „Rausgestellt“ übersteht ein Neuladen und wird nach Mitternacht des Abholtags verworfen.
 - Bei Netzausfall zeigt die App weiter den Stand aus dem Cache an.
-- Auf dem Fire HD 10 im Fully Kiosk Browser läuft die Seite flüssig in 1920 × 1200, ohne Scrollen.
+- Auf dem Fire HD 10 im Fully Kiosk Browser läuft die Seite flüssig im Viewport 1280 × 800, ohne Scrollen.
 
 ## 13. Kompatibilität, Sonderfälle und Fehlerzustände
 
-Der Prototyp nutzt moderne CSS-Funktionen wie `aspect-ratio`. Die WebView des Fire HD 10 (2019) kann dafür zu alt sein. Deshalb wird der Prototyp vor der Entwicklung auf dem Gerät geprüft, zuerst im Silk-Browser, dann in Fully Kiosk. Zeigt er sich dort fehlerhaft, bekommt die App Rückfallwerte (z. B. eine feste Höhe statt `aspect-ratio`) und verzichtet auf neuere Funktionen. Maßstab ist das Gerät, nicht der Desktop-Browser.
+Der Prototyp nutzt moderne CSS-Funktionen wie `aspect-ratio`. Die WebView des Fire HD 10 (7. Generation, Android 5.1) kann dafür zu alt sein. Deshalb wird der Prototyp vor der Entwicklung auf dem Gerät geprüft, zuerst im Silk-Browser, dann in Fully Kiosk. Ergebnis am 3. Dezember 2026: Der Selbsttest läuft in Silk und in Fully Kiosk 1.59.2 ohne Fehler, der Prototyp wurde in Silk geprüft. Silk hat eine eigene Engine, Fully nutzt die System-WebView, deshalb zählt für den Prototyp das Ergebnis in Fully. Zeigt er sich dort fehlerhaft, bekommt die App Rückfallwerte (z. B. eine feste Höhe statt `aspect-ratio`) und verzichtet auf neuere Funktionen. Maßstab ist das Gerät, nicht der Desktop-Browser.
 
 - **Stand-Anzeige:** Eine kleine Zeile am unteren Rand zeigt, wann der Kalender zuletzt erfolgreich geladen wurde (z. B. „Stand: heute 11:02“). Ist der Stand älter als 24 Stunden (Konstante in der Konfiguration), wird die Zeile auffällig. Bei frischen Daten bleibt sie unaufdringlich.
 - **Kalender zu Ende:** Gibt es für eine Müllart keinen künftigen Termin mehr (typisch zum Jahreswechsel), zeigt die Kachel grau „Kalender endet am TT.MM.“ mit dem Datum des letzten Termins. Kein Fehler und kein „NaN“.
@@ -343,7 +343,7 @@ Gestrichelt ist der optionale Kalenderabruf über den Worker. Ohne ihn lädt die
 ### Handy-Ansicht
 
 - Dieselbe Web-App unter derselben Adresse. Maßgeblich ist die Breite, nicht die Gerätekennung: Unter 800 Pixel Breite (Hochformat) schaltet das Layout um.
-- Statt vier Kacheln in einer Reihe gibt es 2 × 2 Kacheln. Die Kopfzeile wird kompakter, und die Schriftgrößen laufen über `clamp()` statt über `vw`, weil die `vw`-Werte aus Abschnitt 10 auf 1920 Pixel Breite zugeschnitten sind.
+- Statt vier Kacheln in einer Reihe gibt es 2 × 2 Kacheln. Die Kopfzeile wird kompakter, und die Schriftgrößen laufen über `clamp()` statt über `vw`, weil die `vw`-Werte aus Abschnitt 10 auf die Tablet-Breite zugeschnitten sind.
 - Die Kacheln sind große Touch-Ziele (mindestens 44 Pixel). Tippen schaltet „rausgestellt“ wie auf dem Tablet. Zustände, Icons und Texte sind identisch.
 - Das Tablet-Layout bleibt unverändert.
 
@@ -388,7 +388,7 @@ Quellen (Stand 3. Dezember 2026): [Workers KV: Limits](https://developers.cloudf
 - [ ] **Abhaken von unterwegs:** Die Umsetzung über den Cloudflare Worker (Abschnitt 14) ist beschlossen. Offen sind das Cloudflare-Konto samt Token, die GitHub-Pages-Adresse für `ALLOWED_ORIGIN` und ob eine Verzögerung von bis zu etwa einer Minute zwischen Handy und Tablet akzeptabel ist.
 - [ ] **Farbschema im Dauerbetrieb:** Der Prototyp ist hell und folgt automatisch dem dunklen Modus des Systems. Soll es fest hell oder fest dunkel sein?
 - [ ] **Fully-Kiosk-Lizenz:** Plus-Lizenz für Zeitplan und Bewegungserkennung bestätigen.
-- [ ] **Raster und Mindestgröße:** 12 × 6 Zellen und die Mindestgröße des Müll-Moduls (1200 × 480 Pixel) sind Vorschläge. Sie sollten am Prototyp geprüft werden, sobald ein zweites Modul geplant wird.
+- [ ] **Raster und Mindestgröße:** 12 × 6 Zellen und die Mindestgröße des Müll-Moduls (1200 × 480 Pixel) sind Vorschläge. Der Tablet-Viewport hat nur 1280 × 800 CSS-Pixel, die Mindestgröße ist also knapp. Sie sollten am Prototyp geprüft werden, sobald ein zweites Modul geplant wird.
 - [ ] **Kopfzeile:** Sie bleibt in Version 1 im Kern. Soll ein späteres Uhr-Modul sie ersetzen?
 - [ ] **Smart-Home-Anbindung:** Welche Geräte, und wie gelangen die Werte zum Worker? Das Gratis-Limit von 1.000 Schreibzugriffen pro Tag begrenzt, wie oft Werte geschrieben werden dürfen.
 

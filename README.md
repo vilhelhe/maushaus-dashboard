@@ -1,6 +1,6 @@
 # Maushaus Dashboard
 
-Dashboard für ein altes Fire HD 10 (2019), das dauerhaft Informationen anzeigt.
+Dashboard für ein altes Fire HD 10 (7. Generation, 2017), das dauerhaft Informationen anzeigt.
 Das erste Modul zeigt, welcher Müll morgen rausgebracht werden muss.
 
 - Architektur und Entscheidungen: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md)

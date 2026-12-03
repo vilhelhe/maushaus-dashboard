@@ -1,6 +1,6 @@
 # Maushaus Dashboard
 
-Dashboard für ein altes Fire HD 10 (2019), das dauerhaft Informationen anzeigt. Das erste Modul zeigt, welcher Müll morgen rausgebracht werden muss. Weitere Module (Wetter, Smart Home und Sensorwerte, Uhr oder Fotos) sind absehbar, aber noch nicht gebaut.
+Dashboard für ein altes Fire HD 10 (7. Generation, 2017), das dauerhaft Informationen anzeigt. Das erste Modul zeigt, welcher Müll morgen rausgebracht werden muss. Weitere Module (Wetter, Smart Home und Sensorwerte, Uhr oder Fotos) sind absehbar, aber noch nicht gebaut.
 
 Maßgeblich ist das Architekturdokument `docs/ARCHITEKTUR.md`. Bei einem Widerspruch zwischen dieser Datei und dem Dokument gilt das Dokument. Entscheidungen daraus werden nicht stillschweigend geändert: erst fragen, dann das Dokument mit anpassen.
 
@@ -18,10 +18,10 @@ Der Nutzer will beim Bauen etwas lernen und die Schritte verstehen.
 
 ## Eckdaten
 
-- **Zielgerät:** Fire HD 10 (2019), 1920 × 1200 Pixel im Querformat, 2 GB RAM, ältere WebView. Auf dem Handy gibt es zusätzlich eine Hochformat-Ansicht (unter 800 Pixel Breite).
+- **Zielgerät:** Fire HD 10 (7. Generation, 2017) mit Fire OS 5.7.1.0 (Android-5.1-Basis, keine Updates mehr), Display 1920 × 1200 Pixel (16:10) im Querformat, 2 GB RAM. Gemessen im Gerätetest (Fully Kiosk): Viewport 1280 × 800 CSS-Pixel. Layout und Größen sind relativ (`--u`), damit beide Werte passen. Ältere WebView. Auf dem Handy gibt es zusätzlich eine Hochformat-Ansicht (unter 800 Pixel Breite).
 - **Technik:** Reine Web-App aus HTML, CSS und JavaScript, keine native App. Konservatives JavaScript im Stil von ES2017, keine experimentellen CSS- oder JS-Funktionen, keine großen Frameworks, wenige Abhängigkeiten. Die Seite läuft monatelang durch, also schlank bleiben.
-- **Auslieferung:** Zunächst ohne Build-Schritt, ES-Module direkt von GitHub Pages. Nur wenn der Gerätetest zeigt, dass die WebView das nicht kann, kommt ein Build dazu (esbuild, Ziel ES2017, Ausgabe als eine Datei). `ical.js` mit fester Version lokal im Repository, nicht von einem CDN.
-- **Hosting:** GitHub Pages (statisch, HTTPS). Angezeigt wird die Seite im Fully Kiosk Browser (Kiosk-Modus, Sideload).
+- **Auslieferung:** Zunächst ohne Build-Schritt, ES-Module direkt von GitHub Pages. Der Gerätetest in Fully Kiosk 1.59.2 hat bestanden (ES-Module, `aspect-ratio`, Grid, `clamp()`, `localStorage`, `fetch`, Datum und Zeitzone), ein Build ist deshalb vorerst nicht nötig. Er kommt nur dazu, wenn später etwas auf dem Gerät nicht läuft (esbuild, Ziel ES2017, Ausgabe als eine Datei). `ical.js` mit fester Version lokal im Repository, nicht von einem CDN.
+- **Hosting:** GitHub Pages (statisch, HTTPS). Angezeigt wird die Seite im Fully Kiosk Browser (Kiosk-Modus, Sideload). Auf Android 5 ist Version 1.59.2 die letzte passende, neuere lassen sich nicht installieren.
 - **Backend:** Ein gemeinsamer Cloudflare Worker mit KV-Speicher (`MAUSHAUS_KV`). Sonst keine Datenbank, kein eigener Server, kein Benutzerkonto.
 - **Energiesparen:** Display-Zeitplan und Bewegungserkennung konfiguriert der Nutzer in Fully Kiosk. Die Web-App steuert das Display nicht.
 - **Sprache:** Oberfläche, Kommentare und Commit-Messages auf Deutsch. Dateinamen und Bezeichner klein geschrieben und ohne Umlaute (z. B. `muell`, `gelb`).
@@ -86,7 +86,7 @@ Das Abhaken von unterwegs (Handy) ist eine Muss-Anforderung.
 
 - `state.js` ist eine reine Funktion ohne DOM-Zugriff und wird mit Node ohne Browser getestet. Grenzfälle: 19:59 und 20:00 Uhr, 11:59 und 12:00 Uhr, Mitternacht, Monats- und Jahreswechsel, Zeitumstellung.
 - Auch die Worker-Logik (Token, CORS, Prüfregeln) bekommt Tests.
-- Abnahme: Alle sechs States stimmen mit echten Kalenderdaten. Ein Haken vom Handy erscheint spätestens nach zwei Minuten auf dem Tablet und umgekehrt. Ohne Netz bleibt die Anzeige aus dem Cache. Ein Testmodul lässt sich allein über die Konfiguration einbinden, und ein Fehler darin lässt die anderen Module laufen. Weder Token noch Kalender-URL stehen im Repository. Auf dem Fire HD 10 läuft die Seite flüssig in 1920 × 1200 ohne Scrollen.
+- Abnahme: Alle sechs States stimmen mit echten Kalenderdaten. Ein Haken vom Handy erscheint spätestens nach zwei Minuten auf dem Tablet und umgekehrt. Ohne Netz bleibt die Anzeige aus dem Cache. Ein Testmodul lässt sich allein über die Konfiguration einbinden, und ein Fehler darin lässt die anderen Module laufen. Weder Token noch Kalender-URL stehen im Repository. Auf dem Fire HD 10 läuft die Seite flüssig im Viewport 1280 × 800 ohne Scrollen.
 
 ## Arbeitsreihenfolge
 
@@ -107,7 +107,7 @@ Die maßgebliche Liste steht in Abschnitt 16 des Dokuments. Kurzfassung:
 - Welche Quelle hat der Müllkalender, erlaubt sie CORS, und ist die URL geheim?
 - Wie heißen die Termine im Kalender (Feld SUMMARY), damit sie den vier Müllarten zugeordnet werden können?
 - Farbschema im Dauerbetrieb: fest hell, fest dunkel oder nach Systemeinstellung?
-- Raster (12 × 6 Zellen) und Mindestgröße des Müll-Moduls (1200 × 480 Pixel) sind Vorschläge.
+- Raster (12 × 6 Zellen) und Mindestgröße des Müll-Moduls (1200 × 480 Pixel) sind Vorschläge. Der Tablet-Viewport hat nur 1280 × 800 CSS-Pixel, die Mindestgröße ist also knapp.
 - Bleibt die Kopfzeile im Kern, oder ersetzt sie später ein Uhr-Modul?
 - Smart-Home-Anbindung: Welche Geräte, und wie kommen die Werte zum Worker?
 - Fully-Kiosk-Plus-Lizenz für Zeitplan und Bewegungserkennung.
