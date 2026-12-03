@@ -10,6 +10,9 @@ export var MORGEN_WARNUNG_BIS = 12;
 // Maßgebliche Zeitzone für "heute" und die Uhrzeit.
 export var ZEITZONE = 'Europe/Berlin';
 
+// Nach so vielen Stunden ohne erfolgreiches Laden wird die Stand-Zeile auffällig.
+export var STAND_ALT_STUNDEN = 24;
+
 // Ordner der Tonnen-Icons, relativ zur Seite (wie app/style.css in index.html).
 export var ICON_ORDNER = 'modules/muell/icons/';
 
