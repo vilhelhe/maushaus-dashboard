@@ -6,6 +6,7 @@
 // Die Module stehen fest im Repository, die Liste hier legt nur fest, welche sichtbar sind.
 
 import muell from '../modules/muell/module.js';
+import wetter from '../modules/wetter/module.js';
 // Testmodule (nur zum Prüfen, siehe Kommentar unten):
 // import testfest from '../modules/test/fest.js';
 // import testfehler from '../modules/test/fehler.js';
@@ -19,7 +20,9 @@ export var raster = { spalten: 12, zeilen: 6 };
 
 // Pro Modul: Position in Zellen (spalte und zeile zählen ab 1), eigene Modulkonfiguration.
 export var eintraege = [
-  { modul: muell, position: { spalte: 1, zeile: 1, breite: 12, hoehe: 6 }, config: { icsQuelle: 'muell-ics' } },
+  // Layout-Experiment: Müll links auf der halben Breite (2 × 2 Kacheln), Wetter-Platzhalter rechts.
+  { modul: muell, position: { spalte: 1, zeile: 1, breite: 6, hoehe: 6 }, config: { icsQuelle: 'muell-ics', spalten: 2 } },
+  { modul: wetter, position: { spalte: 7, zeile: 1, breite: 6, hoehe: 6 }, config: {} },
 
   // Testmodule einschalten: Müll oben auf hoehe: 4 verkleinern, dann diese Zeilen aktivieren
   // (und die beiden Importe oben).

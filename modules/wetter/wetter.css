@@ -1,0 +1,22 @@
+/* Modul Wetter (Platzhalter). Größen nur als calc(var(--u) * N), --u setzt der Kern. */
+
+.wetter {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--card);
+  border: calc(var(--u) * 0.5) solid var(--line);
+  border-radius: calc(var(--u) * 2.4);
+  padding: calc(var(--u) * 2) calc(var(--u) * 1.4);
+}
+.wetter-name { margin: 0; font-size: calc(var(--u) * 4); }
+.wetter-bild { display: block; width: 100%; flex: 1; min-height: 0; object-fit: contain; }
+.wetter-hinweis { font-size: calc(var(--u) * 2.6); color: var(--mute); text-align: center; }
+
+/* Handy-Ansicht: Das Wetter-Modul ist dort ausgeblendet, die Handy-Ansicht bleibt wie sie war.
+   (Das Raster ist auf dem Handy ein Stapel, die Fläche des Moduls wird einfach nicht gezeigt.) */
+@media (max-width: 799px) {
+  [data-modul="wetter"] { display: none; }
+}

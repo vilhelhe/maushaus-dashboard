@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Wetter-Platzhalter">
+  <!-- Statische Platzhalter-Grafik: Sonne hinter einer Wolke. Kein Abruf, nur Zeichnung. -->
+  <g stroke="#FBBF24" stroke-width="10" stroke-linecap="round">
+    <line x1="250" y1="30" x2="250" y2="55"/>
+    <line x1="318" y1="58" x2="300" y2="76"/>
+    <line x1="346" y1="125" x2="321" y2="125"/>
+    <line x1="182" y1="58" x2="200" y2="76"/>
+  </g>
+  <circle cx="250" cy="125" r="52" fill="#FBBF24"/>
+  <path d="M110 245 a42 42 0 0 1 8-83 a58 58 0 0 1 110-14 a48 48 0 0 1 36 97 z" fill="#A3ABB2"/>
+  <path d="M110 245 a42 42 0 0 1 8-83 a58 58 0 0 1 110-14 a48 48 0 0 1 36 97 z" fill="none" stroke="#343A40" stroke-width="4"/>
+</svg>
