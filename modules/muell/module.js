@@ -8,7 +8,7 @@
 
 import { ladeKalender } from './calendar.js';
 import { kachelZustand, berlinJetzt } from './state.js';
-import { ARTEN, ICON_ORDNER } from './config.js';
+import { ARTEN, STATES, ICON_ORDNER } from './config.js';
 
 function baue(doc, tag, klasse) {
   var e = doc.createElement(tag);
@@ -16,9 +16,23 @@ function baue(doc, tag, klasse) {
   return e;
 }
 
+// Alle Icons einmal vorladen (24 Dateien, zusammen etwa 30 KB). Sonst lädt der Browser ein
+// Icon erst beim ersten Zustandswechsel, und bei kurzem Netzausfall um 12 oder 20 Uhr
+// bliebe die Kachel ohne Bild. Die Image-Objekte werden nur zum Laden angelegt.
+function ladeIconsVor(doc) {
+  var win = doc.defaultView;
+  if (!win || !win.Image) return;
+  ARTEN.forEach(function (art) {
+    STATES.forEach(function (state) {
+      new win.Image().src = ICON_ORDNER + art.praefix + '-' + state + '.svg';
+    });
+  });
+}
+
 // Gerüst einmal bauen: pro Müllart eine Kachel mit Verweisen auf ihre Teile.
 function baueGeruest(el) {
   var doc = el.ownerDocument;
+  ladeIconsVor(doc);
   var reihe = baue(doc, 'div', 'muell-reihe');
   var kacheln = ARTEN.map(function (art) {
     var wurzel = baue(doc, 'div', 'muell-kachel');
