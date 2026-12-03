@@ -9,3 +9,18 @@ export var MORGEN_WARNUNG_BIS = 12;
 
 // Maßgebliche Zeitzone für "heute" und die Uhrzeit.
 export var ZEITZONE = 'Europe/Berlin';
+
+// Ordner der Tonnen-Icons, relativ zur Seite (wie app/style.css in index.html).
+export var ICON_ORDNER = 'modules/muell/icons/';
+
+// Müllarten in der Reihenfolge der Kacheln: Schlüssel, Anzeigename, Dateipräfix der Icons.
+// Icon-Datei: ICON_ORDNER + praefix + '-' + state + '.svg'
+export var ARTEN = [
+  { key: 'gelb', name: 'Gelbe Tonne', praefix: 'gelbe-tonne' },
+  { key: 'rest', name: 'Restmüll', praefix: 'restmuell-tonne' },
+  { key: 'bio', name: 'Biomüll', praefix: 'biomuell-tonne' },
+  { key: 'papier', name: 'Papiermüll', praefix: 'papiermuell-tonne' },
+];
+
+// Die sechs States (Abschnitt 9), gebraucht für Icon-Namen und Tests.
+export var STATES = ['inactive', 'tomorrow', 'warning-evening', 'warning-morning', 'done', 'missed'];

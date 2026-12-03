@@ -1,0 +1,54 @@
+/* Modul Müll: Kacheln. Farbschema fest dunkel (Variablen aus app/style.css).
+   Größen nur als calc(var(--u) * N), --u setzt der Kern (1 % der Flächenbreite). */
+
+.muell-reihe {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--u) * 1.6);
+  height: 100%;
+}
+
+.muell-kachel {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--card);
+  border: calc(var(--u) * 0.5) solid var(--line);
+  border-radius: calc(var(--u) * 1.6);
+  padding: calc(var(--u) * 1.4) calc(var(--u) * 1);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.muell-name { margin: 0; font-size: calc(var(--u) * 2.4); }
+
+/* Das Icon füllt den freien Platz; "contain" erhält das Seitenverhältnis 200:240. */
+.muell-icon {
+  display: block;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.muell-status { font-size: calc(var(--u) * 2.2); font-weight: 700; text-align: center; }
+.muell-hinweis {
+  font-size: calc(var(--u) * 1.6);
+  color: var(--mute);
+  text-align: center;
+  min-height: calc(var(--u) * 2.2);
+}
+
+/* inactive und missed: gedämpft, grauer Status */
+.s-inactive, .s-missed { opacity: 0.8; }
+.s-inactive .muell-status, .s-missed .muell-status { color: var(--mute); font-weight: 600; }
+
+/* Rahmen- und Hinweisfarben (Abschnitt 10) */
+.s-warning-evening { border-color: #F59E0B; }
+.s-warning-morning { border-color: #DC2626; }
+.s-done { border-color: #2E9E4F; }
+.s-warning-evening .muell-hinweis { color: var(--warn); font-weight: 600; }
+.s-warning-morning .muell-hinweis { color: var(--alarm); font-weight: 600; }
