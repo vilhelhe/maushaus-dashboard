@@ -2,13 +2,22 @@
 // Das Modul spricht nur über den Modul-Vertrag mit dem Kern: kein localStorage,
 // keine Worker-Adresse, kein Wissen über das Raster.
 //
-// Der Kern ruft render() beim Laden und danach jede Minute auf (onTick ist nicht nötig).
+// Der Kern zeichnet nur dann jede Minute neu, wenn das Modul onTick hat (siehe unten):
+// nur so greifen die Schwellen 12 und 20 Uhr rechtzeitig.
 // Gebaut werden die Kacheln nur einmal, danach ändert render() nur, was sich geändert hat.
-// Tippen, Speichern und Stand-Zeile folgen in Schritt 7, Sync in Schritt 8.
+// Tippen, Cache und Stand-Zeile liegen hier, der Sync mit dem Worker folgt in Schritt 8.
 
 import { ladeKalender } from './calendar.js';
 import { kachelZustand, berlinJetzt } from './state.js';
 import { ARTEN, STATES, ICON_ORDNER } from './config.js';
+import { istRausgestellt, neuerEintrag, istVeraltet, pruefeCache, standZeile } from './status.js';
+
+// In diesen States reagiert die Kachel aufs Tippen (inactive und missed nicht).
+var ANTIPPBAR = { 'tomorrow': 1, 'warning-evening': 1, 'warning-morning': 1, 'done': 1 };
+
+function eintragPfad(art) {
+  return 'done/' + art.key;
+}
 
 function baue(doc, tag, klasse) {
   var e = doc.createElement(tag);
@@ -29,43 +38,101 @@ function ladeIconsVor(doc) {
   });
 }
 
-// Gerüst einmal bauen: pro Müllart eine Kachel mit Verweisen auf ihre Teile.
+// Gerüst einmal bauen: pro Müllart eine Kachel mit Verweisen auf ihre Teile, darunter die Stand-Zeile.
 function baueGeruest(el) {
   var doc = el.ownerDocument;
   ladeIconsVor(doc);
+  var wurzel = baue(doc, 'div', 'muell');
   var reihe = baue(doc, 'div', 'muell-reihe');
-  var kacheln = ARTEN.map(function (art) {
-    var wurzel = baue(doc, 'div', 'muell-kachel');
-    wurzel.setAttribute('data-art', art.key);
+  var g = { wurzel: wurzel, kacheln: null, stand: null, standStand: {}, daten: null, ctx: null };
+  g.kacheln = ARTEN.map(function (art) {
+    var kachel = baue(doc, 'div', 'muell-kachel');
+    kachel.setAttribute('data-art', art.key);
     var name = baue(doc, 'h2', 'muell-name');
     name.textContent = art.name;
     var icon = baue(doc, 'img', 'muell-icon');
     icon.alt = ''; // der Status darunter sagt dasselbe, das Bild ist nur Schmuck
     var status = baue(doc, 'div', 'muell-status');
     var hinweis = baue(doc, 'div', 'muell-hinweis');
-    wurzel.appendChild(name);
-    wurzel.appendChild(icon);
-    wurzel.appendChild(status);
-    wurzel.appendChild(hinweis);
-    reihe.appendChild(wurzel);
-    return { art: art, wurzel: wurzel, icon: icon, status: status, hinweis: hinweis, stand: {} };
+    kachel.appendChild(name);
+    kachel.appendChild(icon);
+    kachel.appendChild(status);
+    kachel.appendChild(hinweis);
+    reihe.appendChild(kachel);
+    var k = { art: art, wurzel: kachel, icon: icon, status: status, hinweis: hinweis, stand: {}, zustand: null };
+    kachel.addEventListener('click', function () { tippe(el, g, k); });
+    return k;
   });
+  g.stand = baue(doc, 'div', 'muell-stand');
+  wurzel.appendChild(reihe);
+  wurzel.appendChild(g.stand);
   el.textContent = '';
-  el.appendChild(reihe);
-  return { reihe: reihe, kacheln: kacheln };
+  el.appendChild(wurzel);
+  return g;
+}
+
+// Tippen: Markierung ausdrücklich auf das Gegenteil setzen (true oder false, nie "umschalten"),
+// im Store speichern und sofort neu zeichnen. Der Zustand der Kachel stammt vom letzten Zeichnen.
+function tippe(el, g, k) {
+  var z = k.zustand;
+  if (!z || !ANTIPPBAR[z.state] || !g.ctx) return;
+  var pfad = eintragPfad(k.art);
+  var jetztRaus = istRausgestellt(g.ctx.store.read(pfad), z.termin);
+  g.ctx.store.write(pfad, neuerEintrag(z.termin, !jetztRaus, g.ctx.now()));
+  zeichne(el, g.daten, g.ctx);
 }
 
 // Eine Kachel auf den berechneten Zustand bringen (nur Änderungen schreiben).
 function zeigeZustand(k, z) {
   var s = k.stand;
+  k.zustand = z;
   if (s.state !== z.state) {
-    k.wurzel.className = 'muell-kachel s-' + z.state;
+    var antippbar = !!ANTIPPBAR[z.state];
+    k.wurzel.className = 'muell-kachel s-' + z.state + (antippbar ? ' antippbar' : '');
+    if (antippbar) {
+      k.wurzel.setAttribute('role', 'button');
+      k.wurzel.setAttribute('aria-pressed', z.state === 'done' ? 'true' : 'false');
+    } else {
+      k.wurzel.removeAttribute('role');
+      k.wurzel.removeAttribute('aria-pressed');
+    }
     var icon = ICON_ORDNER + k.art.praefix + '-' + z.state + '.svg';
     k.icon.setAttribute('src', icon);
     s.state = z.state;
   }
   if (s.status !== z.status) k.status.textContent = s.status = z.status;
   if (s.hinweis !== z.hinweis) k.hinweis.textContent = s.hinweis = z.hinweis;
+}
+
+// daten: { termine, geladenAm, ... } aus load(), oder null (ergibt "Keine Daten").
+function zeichne(el, daten, ctx) {
+  var g = el.__muell;
+  // Neu bauen, wenn noch nichts da ist oder der Kern die Fläche geleert hat (Fehleranzeige).
+  if (!g || g.wurzel.parentNode !== el) g = el.__muell = baueGeruest(el);
+  g.daten = daten;
+  g.ctx = ctx;
+
+  var jetztZeit = ctx.now();
+  var jetzt = berlinJetzt(jetztZeit);
+  var termine = daten && daten.termine ? daten.termine : null;
+
+  g.kacheln.forEach(function (k) {
+    var pfad = eintragPfad(k.art);
+    var eintrag = ctx.store.read(pfad);
+    // Mitternachts-Reset beim Aufräumen: Markierungen mit Abholdatum vor heute löschen.
+    if (eintrag !== undefined && istVeraltet(eintrag, jetzt.datum)) {
+      ctx.store.remove(pfad);
+      eintrag = undefined;
+    }
+    // kachelZustand zählt die Markierung nur, wenn sie dem nächsten Termin entspricht.
+    var raus = eintrag && eintrag.done === true ? eintrag.pickup : null;
+    zeigeZustand(k, kachelZustand(termine, k.art.key, jetzt, raus));
+  });
+
+  var sz = standZeile(daten ? daten.geladenAm : null, jetztZeit);
+  var ss = g.standStand;
+  if (ss.text !== sz.text) g.stand.textContent = ss.text = sz.text;
+  if (ss.art !== sz.art) g.stand.className = 'muell-stand stand-' + (ss.art = sz.art);
 }
 
 export default {
@@ -76,28 +143,37 @@ export default {
 
   // Kalender laden. Die Abruf-Funktion kommt von außen (ctx.config.holeIcs, liefert ein
   // Promise auf den .ics-Text); die Anbindung an den Worker folgt in Schritt 8.
+  // Erfolg: Termine im Store zwischenspeichern. Fehler: gültiger Cache, sonst "Keine Daten".
+  // Nur eine fehlende Konfiguration ist ein echter Fehler (der Kern zeigt dann die Fehlerfläche).
   load: function (ctx) {
     var hole = ctx.config && ctx.config.holeIcs;
     if (typeof hole !== 'function') {
       return Promise.reject(new Error('Keine Kalenderquelle konfiguriert'));
     }
-    return ladeKalender(hole).then(function (kalender) {
-      return kalender.termine;
-    });
+    return ladeKalender(hole).then(
+      function (kalender) {
+        var geladenAm = ctx.now().toISOString();
+        ctx.store.write('kalender', { termine: kalender.termine, geladenAm: geladenAm });
+        return { termine: kalender.termine, geladenAm: geladenAm, ausCache: false };
+      },
+      function (e) {
+        // Keine Details loggen (Fehlertexte könnten Adressen enthalten), nur die Art.
+        console.warn('Müll: Kalender laden fehlgeschlagen' + (e && e.name ? ' (' + e.name + ')' : ''));
+        var cache = pruefeCache(ctx.store.read('kalender'));
+        // nochmalVersuchen: der Kern probiert es beim nächsten Minutentakt erneut.
+        if (cache) return { termine: cache.termine, geladenAm: cache.geladenAm, ausCache: true, nochmalVersuchen: true };
+        return { termine: null, geladenAm: null, ausCache: false, nochmalVersuchen: true };
+      }
+    );
   },
 
-  // daten: { gelb: [...], ... } oder null (ergibt "Keine Daten").
   render: function (el, daten, ctx) {
-    var g = el.__muell;
-    // Neu bauen, wenn noch nichts da ist oder der Kern die Fläche geleert hat (Fehleranzeige).
-    if (!g || g.reihe.parentNode !== el) g = el.__muell = baueGeruest(el);
+    zeichne(el, daten, ctx);
+  },
 
-    var jetzt = berlinJetzt(ctx.now());
-    // Vorläufig: Markierungen kommen nur von außen (Vorschauseite, Tests), als
-    // { gelb: '2026-12-04', ... }. Schritt 7 liest sie stattdessen aus ctx.store.
-    var raus = (ctx.config && ctx.config.rausgestellt) || {};
-    g.kacheln.forEach(function (k) {
-      zeigeZustand(k, kachelZustand(daten, k.art.key, jetzt, raus[k.art.key] || null));
-    });
+  // Jede Minute neu zeichnen (Rückgabe nicht false), damit 12 und 20 Uhr, der Tageswechsel
+  // und die Stand-Zeile ohne neues Laden nachziehen.
+  onTick: function () {
+    return true;
   },
 };

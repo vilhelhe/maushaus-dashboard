@@ -1,0 +1,215 @@
+// Test des Moduls Müll mit einem winzigen Ersatz-DOM (kein Browser nötig):
+// Tippen, Speichern, Reset, Cache-Fallback und Stand-Zeile.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import muell from '../modules/muell/module.js';
+import { erzeugeStore } from '../app/store.js';
+
+// ical.js wird in der App als window.ICAL geladen
+globalThis.window = { ICAL: createRequire(import.meta.url)('../vendor/ical-1.5.0.min.js') };
+var ICS = readFileSync(new URL('./fixtures/muell.ics', import.meta.url), 'utf8');
+
+function fakeSpeicher() {
+  var d = {};
+  return {
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(d, k) ? d[k] : null; },
+    setItem: function (k, v) { d[k] = String(v); },
+    removeItem: function (k) { delete d[k]; },
+  };
+}
+
+// Mini-DOM: nur, was module.js benutzt
+var doc = { defaultView: null, createElement: function () { return knoten(); } };
+function knoten() {
+  var e = {
+    className: '', textContent: '', alt: '', children: [], attrs: {}, handlers: {}, parentNode: null,
+    ownerDocument: doc,
+    appendChild: function (c) { c.parentNode = e; e.children.push(c); return c; },
+    setAttribute: function (k, v) { e.attrs[k] = String(v); },
+    removeAttribute: function (k) { delete e.attrs[k]; },
+    addEventListener: function (t, f) { e.handlers[t] = f; },
+  };
+  return e;
+}
+function teile(el) {
+  var wurzel = el.children[el.children.length - 1];
+  var kacheln = wurzel.children[0].children.map(function (k) {
+    return { klasse: function () { return k.className; }, status: k.children[2].textContent,
+      hinweis: k.children[3].textContent, tippe: function () { k.handlers.click(); } };
+  });
+  return { kacheln: kacheln, stand: wurzel.children[1] };
+}
+
+// Berlin im Dezember = UTC+1
+function berlin(datum, stunde, minute) {
+  var t = datum.split('-');
+  return new Date(Date.UTC(+t[0], +t[1] - 1, +t[2], stunde - 1, minute || 0));
+}
+function ctx(store, zeit, config) {
+  return { store: store, now: function () { return zeit; }, config: config || {} };
+}
+var TERMINE = {
+  gelb: ['2026-12-04', '2026-12-18'], rest: ['2026-12-05'], bio: ['2026-12-10'], papier: ['2026-12-15'],
+};
+function daten(geladenAm) { return { termine: TERMINE, geladenAm: geladenAm || '2026-12-03T10:02:00.000Z' }; }
+
+test('Tippen schaltet gelb von tomorrow auf done und zurück, gespeichert mit ausdrücklichem done', function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  var el = knoten();
+  var c = ctx(store, berlin('2026-12-03', 18));
+  muell.render(el, daten(), c);
+  var t = teile(el);
+  assert.match(t.kacheln[0].klasse(), /s-tomorrow/);
+  assert.match(t.kacheln[0].klasse(), /antippbar/);
+  t.kacheln[0].tippe();
+  t = teile(el);
+  assert.match(t.kacheln[0].klasse(), /s-done/);
+  assert.equal(t.kacheln[0].hinweis, 'Draußen');
+  var e = store.read('done/gelb');
+  assert.equal(e.pickup, '2026-12-04');
+  assert.equal(e.done, true);
+  assert.ok(e.updatedAt);
+  t.kacheln[0].tippe();
+  assert.match(teile(el).kacheln[0].klasse(), /s-tomorrow/);
+  assert.equal(store.read('done/gelb').done, false);
+});
+
+test('Die Markierung übersteht ein Neuladen (neues Fenster, gleicher Speicher)', function () {
+  var sp = fakeSpeicher();
+  var el = knoten();
+  muell.render(el, daten(), ctx(erzeugeStore('muell', sp), berlin('2026-12-03', 18)));
+  teile(el).kacheln[0].tippe();
+  var el2 = knoten();
+  muell.render(el2, daten(), ctx(erzeugeStore('muell', sp), berlin('2026-12-03', 18)));
+  assert.match(teile(el2).kacheln[0].klasse(), /s-done/);
+});
+
+test('inactive und missed reagieren nicht aufs Tippen', function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  var el = knoten();
+  // 5.12. 13 Uhr: rest ist heute und verpasst, bio ist inactive
+  muell.render(el, daten(), ctx(store, berlin('2026-12-05', 13)));
+  var t = teile(el);
+  assert.match(t.kacheln[1].klasse(), /s-missed/);
+  assert.match(t.kacheln[2].klasse(), /s-inactive/);
+  assert.doesNotMatch(t.kacheln[1].klasse(), /antippbar/);
+  t.kacheln[1].tippe();
+  t.kacheln[2].tippe();
+  assert.equal(store.read('done/rest'), undefined);
+  assert.equal(store.read('done/bio'), undefined);
+});
+
+test('Reset: Markierung vom Abholtag wird am Folgetag ignoriert und gelöscht', function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  var el = knoten();
+  muell.render(el, daten(), ctx(store, berlin('2026-12-04', 8)));
+  teile(el).kacheln[0].tippe();
+  assert.equal(store.read('done/gelb').done, true);
+  // gleicher Tag, 23:59: noch gültig
+  muell.render(el, daten(), ctx(store, berlin('2026-12-04', 23, 59)));
+  assert.match(teile(el).kacheln[0].klasse(), /s-done/);
+  // 00:00 am 5.12.: weg, nächste gelbe Abholung am 18.12.
+  muell.render(el, daten(), ctx(store, berlin('2026-12-05', 0, 0)));
+  assert.match(teile(el).kacheln[0].klasse(), /s-inactive/);
+  assert.equal(teile(el).kacheln[0].status, 'in 13 Tagen');
+  assert.equal(store.read('done/gelb'), undefined);
+});
+
+test('Verschobener Termin: alte Markierung zählt nicht für das neue Datum', function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  store.write('done/gelb', { pickup: '2026-12-04', done: true, updatedAt: 'x' });
+  var el = knoten();
+  var verschoben = { termine: { gelb: ['2026-12-05'], rest: [], bio: [], papier: [] }, geladenAm: '2026-12-03T10:00:00.000Z' };
+  muell.render(el, verschoben, ctx(store, berlin('2026-12-04', 10)));
+  assert.match(teile(el).kacheln[0].klasse(), /s-tomorrow/); // nicht done
+});
+
+test('Ohne Daten: alle Kacheln "Keine Daten", Stand-Zeile als Fehler', function () {
+  var el = knoten();
+  muell.render(el, { termine: null, geladenAm: null }, ctx(erzeugeStore('muell', fakeSpeicher()), berlin('2026-12-03', 10)));
+  var t = teile(el);
+  t.kacheln.forEach(function (k) { assert.equal(k.status, 'Keine Daten'); });
+  assert.match(t.stand.className, /stand-fehler/);
+  assert.equal(t.stand.textContent, 'Keine Daten: Kalender nicht geladen');
+});
+
+test('Stand-Zeile: frisch unaufdringlich, nach über 24 Stunden auffällig', function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  var el = knoten();
+  muell.render(el, daten('2026-12-03T10:02:00.000Z'), ctx(store, berlin('2026-12-03', 12)));
+  assert.equal(teile(el).stand.textContent, 'Stand: heute 11:02');
+  assert.match(teile(el).stand.className, /stand-frisch/);
+  muell.render(el, daten('2026-12-03T10:02:00.000Z'), ctx(store, berlin('2026-12-04', 12)));
+  assert.equal(teile(el).stand.textContent, 'Stand: gestern 11:02');
+  assert.match(teile(el).stand.className, /stand-alt/);
+});
+
+test('onTick liefert nicht false: der Kern zeichnet jede Minute neu', function () {
+  assert.notEqual(muell.onTick(new Date(), {}), false);
+});
+
+function stumm(fn) {
+  var alt = console.warn;
+  console.warn = function () {};
+  return Promise.resolve(fn()).then(function (r) { console.warn = alt; return r; },
+    function (e) { console.warn = alt; throw e; });
+}
+function holeOk() { return Promise.resolve(ICS); }
+function holeFehler() { return Promise.reject(new Error('Netz weg')); }
+
+test('load: Erfolg legt die Termine mit Zeitstempel in den Store', async function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  var jetzt = berlin('2026-12-03', 11, 2);
+  var d = await muell.load(ctx(store, jetzt, { holeIcs: holeOk }));
+  assert.equal(d.ausCache, false);
+  assert.ok(d.termine.gelb.length > 0);
+  var cache = store.read('kalender');
+  assert.equal(cache.geladenAm, jetzt.toISOString());
+  assert.deepEqual(cache.termine, d.termine);
+});
+
+test('load: Fehler mit Cache liefert die Cache-Daten und bittet um neuen Versuch', async function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  await muell.load(ctx(store, berlin('2026-12-03', 11, 2), { holeIcs: holeOk }));
+  var d = await stumm(function () {
+    return muell.load(ctx(store, berlin('2026-12-03', 15), { holeIcs: holeFehler }));
+  });
+  assert.equal(d.ausCache, true);
+  assert.equal(d.nochmalVersuchen, true);
+  assert.equal(d.geladenAm, berlin('2026-12-03', 11, 2).toISOString()); // alter Stand bleibt sichtbar
+  assert.ok(d.termine.gelb.length > 0);
+});
+
+test('load: Fehler ohne Cache ergibt "Keine Daten" statt Fehlerfläche', async function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  var d = await stumm(function () {
+    return muell.load(ctx(store, berlin('2026-12-03', 15), { holeIcs: holeFehler }));
+  });
+  assert.equal(d.termine, null);
+  assert.equal(d.nochmalVersuchen, true);
+});
+
+test('load: beschädigter Cache wird nicht angezeigt', async function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  store.write('kalender', { termine: { gelb: 'kaputt' }, geladenAm: 'irgendwann' });
+  var d = await stumm(function () {
+    return muell.load(ctx(store, berlin('2026-12-03', 15), { holeIcs: holeFehler }));
+  });
+  assert.equal(d.termine, null);
+});
+
+test('load: unbrauchbare Antwort (kein Müll-Kalender) behält den Cache', async function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  await muell.load(ctx(store, berlin('2026-12-03', 11), { holeIcs: holeOk }));
+  var d = await stumm(function () {
+    return muell.load(ctx(store, berlin('2026-12-03', 15),
+      { holeIcs: function () { return Promise.resolve('<html>Fehlerseite</html>'); } }));
+  });
+  assert.equal(d.ausCache, true);
+});
+
+test('load: ohne konfigurierte Quelle bleibt es ein Fehler (Fehlerfläche des Kerns)', async function () {
+  await assert.rejects(muell.load(ctx(erzeugeStore('muell', fakeSpeicher()), new Date(), {})));
+});
