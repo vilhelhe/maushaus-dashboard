@@ -9,6 +9,8 @@ Das erste Modul zeigt, welcher Müll morgen rausgebracht werden muss.
 
 Reine Web-App (HTML, CSS, JavaScript) ohne Build-Schritt, ausgeliefert über GitHub Pages.
 
-**Status:** Im Aufbau (Schritte 1 bis 5 abgeschlossen, weiter mit Schritt 6: Oberfläche).
+**Status:** Im Aufbau (Schritte 1 bis 6 abgeschlossen, weiter mit Schritt 7: Interaktion und Speichern).
 
 Tests: `npm test` (nutzt `node --test`, braucht Node 18 oder neuer).
+
+Oberfläche ansehen (ohne Secrets, mit Testkalender oder eigener .ics-Datei): im Projektordner `python3 -m http.server 8000` starten und `http://localhost:8000/tools/vorschau.html` öffnen.
