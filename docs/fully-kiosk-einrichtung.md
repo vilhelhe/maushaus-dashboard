@@ -90,9 +90,19 @@ Ohne Plus gibt es keinen Zeitplan in Fully. Möglichkeiten (du entscheidest, die
 Die Frontkamera weckt das Display bei Bewegung. Die Kamera läuft dafür dauerhaft und die Zuverlässigkeit auf dem alten Gerät ist offen. Der Zeitplan bleibt die Basis.
 
 1. **Motion Detection (Plus) → Enable Visual Motion Detection** einschalten (Kamerazugriff erlauben).
-2. **Screen Off Timer** auf etwa 60 bis 120 Sekunden stellen, damit das Display nach der Bewegung wieder ausgeht.
+2. Statt des **Screen Off Timers** den **Screensaver** nutzen (Abschnitt 9a), damit das Display nach der Bewegung wieder dunkel wird.
 3. Empfindlichkeit mit **Motion Sensitivity** so einstellen, dass es bei normaler Bewegung im Raum reagiert, aber nicht dauernd.
 4. Beobachte im Dauertest, ob es Fehlauslöser gibt oder das Display verpasst wird. Stören die Ergebnisse, schaltest du es wieder aus.
+
+## 9a. Dunkler Screensaver statt „Display aus“ (getestet, funktioniert)
+
+Schaltet Fully das Display mit dem **Screen Off Timer** wirklich aus, landest du beim Aufwecken auf dem Sperrbildschirm von Fire OS, und Fully kann ihn nicht überspringen. Besser ist der Screensaver: Für Android bleibt der Bildschirm „an“, es gibt also keine Sperre, und die Bewegungserkennung blendet den Screensaver einfach aus.
+
+1. **Screensaver** in den Fully-Einstellungen suchen: Timer auf die gewünschte Zeit, **Helligkeit 0** und ein schwarzer Hintergrund (Wallpaper-URL leer oder schwarz).
+2. **Screen Off Timer** ausgeschaltet lassen.
+3. Bewegungserkennung wie in Abschnitt 9 aktivieren.
+
+Bestätigt am 3. Dezember 2026 auf dem Fire HD 10: Der dunkle Screensaver funktioniert, die Bewegung weckt ohne Sperrbildschirm. Nachteil: Das Panel verbraucht etwas mehr Strom als bei echtem Display-Aus. Beobachte im Dauertest den Akku (`docs/dauertest.md`, Punkt 9).
 
 ## 10. Akku schonen
 
