@@ -82,6 +82,22 @@ export function erzeugeStore(modulId, speicher) {
       });
     },
 
+    // remove(pfad): löscht einen Eintrag (z. B. eine abgelaufene Markierung). Meldet den
+    // Beobachtern wert undefined. Ein nicht vorhandener Pfad ändert nichts.
+    remove: function (pfad) {
+      var daten = lade();
+      if (!Object.prototype.hasOwnProperty.call(daten, pfad)) return;
+      delete daten[pfad];
+      sichere(daten);
+      beobachter.slice().forEach(function (cb) {
+        try {
+          cb(pfad, undefined);
+        } catch (e) {
+          console.error('StatusStore-Beobachter fehlgeschlagen:', e);
+        }
+      });
+    },
+
     // onChange(cb): cb(pfad, wert) bei jeder Änderung. Gibt eine Funktion zum Abmelden zurück.
     onChange: function (cb) {
       beobachter.push(cb);

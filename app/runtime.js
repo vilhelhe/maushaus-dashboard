@@ -75,7 +75,9 @@ export function erzeugeLaufzeit(eintraege, abhaengigkeiten) {
         z.laedt = false;
         z.daten = daten;
         z.hatDaten = true;
-        z.letzteLadung = jetzt;
+        // Meldet das Modul "nochmalVersuchen" (z. B. Cache statt frischer Daten), gilt die
+        // Ladung nicht als erledigt: der nächste Minutentakt versucht es erneut.
+        z.letzteLadung = daten && daten.nochmalVersuchen === true ? null : jetzt;
         zeichne(z);
       },
       function (e) {

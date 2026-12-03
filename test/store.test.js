@@ -89,3 +89,18 @@ test('ganz ohne Speicher (null) funktioniert der Store im RAM', function () {
   store.write('a', 1);
   assert.equal(store.read('a'), 1);
 });
+
+test('remove löscht einen Eintrag dauerhaft und meldet es', function () {
+  var sp = fakeSpeicher();
+  var store = erzeugeStore('muell', sp);
+  store.write('a', 1);
+  store.write('b', 2);
+  var gesehen = [];
+  store.onChange(function (pfad, wert) { gesehen.push([pfad, wert]); });
+  store.remove('a');
+  store.remove('gibtsnicht'); // keine Meldung, kein Fehler
+  assert.equal(store.read('a'), undefined);
+  assert.equal(erzeugeStore('muell', sp).read('a'), undefined);
+  assert.equal(erzeugeStore('muell', sp).read('b'), 2);
+  assert.deepEqual(gesehen, [['a', undefined]]);
+});

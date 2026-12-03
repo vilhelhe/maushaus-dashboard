@@ -147,3 +147,30 @@ test('Tagesschlüssel: Monats- und Jahreswechsel', function () {
   assert.notEqual(tagesschluessel(new Date(2026, 11, 31, 23, 59)), tagesschluessel(new Date(2027, 0, 1, 0, 0)));
   assert.equal(tagesschluessel(new Date(2026, 11, 3, 0, 0)), tagesschluessel(new Date(2026, 11, 3, 23, 59)));
 });
+
+test('onTick ohne Rückgabewert false löst jede Minute ein Neuzeichnen aus', async function () {
+  var u = umgebung(new Date(2026, 11, 3, 10, 0));
+  var m = gutesModul('a');
+  var gezeichnet = 0;
+  m.render = function () { gezeichnet++; };
+  var l = erzeugeLaufzeit([{ modul: m, config: {} }], u.dep);
+  await l.start();
+  u.setzeZeit(new Date(2026, 11, 3, 10, 1));
+  await l.tick();
+  assert.equal(gezeichnet, 2); // Start + Tick (onTick gibt nicht false zurück)
+});
+
+test('nochmalVersuchen: true lädt beim nächsten Minutentakt erneut', async function () {
+  var u = umgebung(new Date(2026, 11, 3, 10, 0));
+  var m = gutesModul('a');
+  var aufrufe = 0;
+  m.load = function () { aufrufe++; return Promise.resolve({ nochmalVersuchen: aufrufe < 2 }); };
+  var l = erzeugeLaufzeit([{ modul: m, config: {} }], u.dep);
+  await l.start();
+  u.setzeZeit(new Date(2026, 11, 3, 10, 1));
+  await l.tick();
+  assert.equal(aufrufe, 2);
+  u.setzeZeit(new Date(2026, 11, 3, 10, 2));
+  await l.tick();
+  assert.equal(aufrufe, 2); // jetzt erfolgreich, wieder im Stundentakt
+});
