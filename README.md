@@ -9,7 +9,7 @@ Das erste Modul zeigt, welcher Müll morgen rausgebracht werden muss.
 
 Reine Web-App (HTML, CSS, JavaScript) ohne Build-Schritt, ausgeliefert über GitHub Pages.
 
-**Status:** Im Aufbau (Schritte 1 bis 6 abgeschlossen, weiter mit Schritt 7: Interaktion und Speichern).
+**Status:** Im Aufbau (Schritte 1 bis 7 abgeschlossen, weiter mit Schritt 8: Synchronisierung und Handy-Ansicht).
 
 Tests: `npm test` (nutzt `node --test`, braucht Node 18 oder neuer).
 

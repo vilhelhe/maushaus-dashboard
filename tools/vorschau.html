@@ -24,7 +24,6 @@
       <option value="fixture">Testkalender (test/fixtures)</option>
       <option value="eigen">Eigene .ics-Datei</option>
       <option value="ende">Kalender endet (alle Termine vorbei)</option>
-      <option value="keine">Keine Daten</option>
     </select></label>
     <input id="datei" type="file" accept=".ics,text/calendar" hidden>
     <label>Datum: <input id="datum" type="date"></label>
@@ -32,7 +31,10 @@
     <button type="button" data-p="abend">Abend vor Termin, 20 Uhr</button>
     <button type="button" data-p="morgen">Termintag, 9 Uhr</button>
     <button type="button" data-p="spaet">Termintag, 13 Uhr</button>
-    <button type="button" id="raus" aria-pressed="false">alle rausgestellt: aus</button>
+    <label><input type="checkbox" id="netz" checked> Netz an</label>
+    <button type="button" id="laden">Kalender neu laden</button>
+    <button type="button" id="cacheweg">Cache löschen</button>
+    <button type="button" id="markweg">Markierungen löschen</button>
   </div>
   <div id="buehne"><div id="flaeche"></div></div>
   <div id="info"></div>
@@ -41,8 +43,10 @@
   <script type="module">
     import muell from './modules/muell/module.js';
     import { berlinJetzt } from './modules/muell/state.js';
-    import { ladeKalender } from './modules/muell/calendar.js';
+    import { erzeugeStore, browserSpeicher } from './app/store.js';
 
+    // Hinweis: Die Seite benutzt den echten StatusStore im localStorage (maushaus:muell).
+    // Tippen, Neuladen der Seite und Cache verhalten sich also wie in der App.
     var ARTEN = ['gelb', 'rest', 'bio', 'papier'];
     var flaeche = document.getElementById('flaeche');
     function messe() { flaeche.style.setProperty('--u', flaeche.offsetWidth / 100 + 'px'); }
@@ -50,7 +54,8 @@
     messe();
 
     var $ = function (id) { return document.getElementById(id); };
-    var termine = null, rausAn = false, eigenerText = null;
+    var store = erzeugeStore('muell', browserSpeicher());
+    var daten = null, eigenerText = null;
 
     // Berlin-Datum + Stunde -> Date (probiert beide Offsets, wegen Sommerzeit)
     function berlinDate(datum, stunde) {
@@ -70,7 +75,7 @@
     function naechster(datum) {
       var ziel = null;
       ARTEN.forEach(function (a) {
-        var l = (termine && termine[a]) || [];
+        var l = (daten && daten.termine && daten.termine[a]) || [];
         for (var i = 0; i < l.length; i++) {
           if (l[i] >= datum) { if (!ziel || l[i] < ziel) ziel = l[i]; break; }
         }
@@ -78,58 +83,71 @@
       return ziel;
     }
 
-    function zeichne() {
-      var datum = $('datum').value, stunde = +$('stunde').value;
-      var raus = {};
-      if (rausAn) {
-        ARTEN.forEach(function (a) {
-          var l = (termine && termine[a]) || [];
-          for (var i = 0; i < l.length; i++) if (l[i] >= datum) { raus[a] = l[i]; break; }
+    // Quelle als Funktion, die den .ics-Text liefert. Bei "Netz aus" schlägt sie fehl.
+    function endeIcs() {
+      var z = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Vorschau//DE'];
+      [['20261228', 'Gelber Sack'], ['20261229', 'Hausmüll'], ['20261230', 'Bioabfall'], ['20261231', 'Papiermüll']]
+        .forEach(function (e, i) {
+          z.push('BEGIN:VEVENT', 'UID:ende' + i, 'DTSTAMP:20260101T000000Z',
+            'DTSTART;VALUE=DATE:' + e[0], 'SUMMARY:' + e[1], 'END:VEVENT');
         });
-      }
-      var ctx = { now: function () { return berlinDate(datum, stunde); }, config: { rausgestellt: raus } };
-      muell.render(flaeche, termine, ctx);
-      var jetzt = berlinJetzt(ctx.now());
-      $('info').textContent = 'Gefälschte Uhr: ' + jetzt.datum + ', ' + jetzt.stunde + ' Uhr (Berlin). '
-        + 'Rahmen: grau = normal, gelb = Abend-Warnung, rot = Morgen-Warnung, grün = rausgestellt.';
+      z.push('END:VCALENDAR', '');
+      return z.join('\r\n');
     }
-
-    function ladeText(text) {
-      return ladeKalender(function () { return Promise.resolve(text); })
-        .then(function (k) { termine = k.termine; zeichne(); })
-        .catch(function (e) { $('info').textContent = 'Fehler beim Lesen: ' + e.message; });
-    }
-
-    function ladeQuelle() {
+    function holeIcs() {
+      if (!$('netz').checked) return Promise.reject(new Error('Netz aus (Vorschau)'));
       var q = $('quelle').value;
-      $('datei').hidden = q !== 'eigen';
-      if (q === 'keine') { termine = null; return zeichne(); }
-      if (q === 'ende') {
-        termine = { gelb: ['2026-12-28'], rest: ['2026-12-29'], bio: ['2026-12-30'], papier: ['2026-12-31'] };
-        $('datum').value = '2027-01-02';
-        $('stunde').value = 10;
-        return zeichne();
-      }
-      if (q === 'eigen') {
-        if (eigenerText === null) { termine = null; return zeichne(); }
-        return ladeText(eigenerText);
-      }
-      return fetch('test/fixtures/muell.ics').then(function (r) { return r.text(); }).then(ladeText);
+      if (q === 'ende') return Promise.resolve(endeIcs());
+      if (q === 'eigen') return eigenerText === null ? Promise.reject(new Error('Keine Datei gewählt')) : Promise.resolve(eigenerText);
+      return fetch('test/fixtures/muell.ics').then(function (r) { return r.text(); });
     }
 
-    $('quelle').addEventListener('change', ladeQuelle);
+    function ctx() {
+      var datum = $('datum').value, stunde = +$('stunde').value;
+      return { store: store, now: function () { return berlinDate(datum, stunde); }, config: { holeIcs: holeIcs } };
+    }
+
+    function zeichne() {
+      var c = ctx();
+      muell.render(flaeche, daten, c);
+      var jetzt = berlinJetzt(c.now());
+      $('info').textContent = 'Gefälschte Uhr: ' + jetzt.datum + ', ' + jetzt.stunde + ' Uhr (Berlin). '
+        + (daten && daten.ausCache ? 'Daten kommen aus dem Cache. ' : '')
+        + 'Kacheln antippen schaltet "rausgestellt" um. Rahmen: grau = normal, gelb = Abend-Warnung, rot = Morgen-Warnung, grün = rausgestellt.';
+    }
+
+    // Wie der Kern: load, bei erfolgreichem Abschluss zeichnen. Der Stand ist die gefälschte Uhr.
+    function laden() {
+      return muell.load(ctx()).then(function (d) {
+        daten = d;
+        zeichne();
+      }, function (e) {
+        daten = null;
+        flaeche.textContent = 'Fehlerfläche des Kerns: ' + e.message;
+      });
+    }
+
+    $('quelle').addEventListener('change', function () {
+      $('datei').hidden = this.value !== 'eigen';
+      if (this.value === 'ende') { $('datum').value = '2027-01-02'; $('stunde').value = 10; }
+      laden();
+    });
     $('datei').addEventListener('change', function (e) {
       var f = e.target.files[0];
       if (!f) return;
       var r = new FileReader();
-      r.onload = function () { eigenerText = r.result; ladeQuelle(); };
+      r.onload = function () { eigenerText = r.result; laden(); };
       r.readAsText(f);
     });
     ['datum', 'stunde'].forEach(function (id) { $(id).addEventListener('input', zeichne); });
-    $('raus').addEventListener('click', function () {
-      rausAn = !rausAn;
-      this.setAttribute('aria-pressed', rausAn);
-      this.textContent = 'alle rausgestellt: ' + (rausAn ? 'an' : 'aus');
+    $('laden').addEventListener('click', laden);
+    $('cacheweg').addEventListener('click', function () {
+      // Der Store hat nur remove(): genau das nutzt auch die App zum Aufräumen.
+      store.remove('kalender');
+      $('info').textContent = 'Cache gelöscht. Mit "Netz an" und "Kalender neu laden" wird er neu gefüllt.';
+    });
+    $('markweg').addEventListener('click', function () {
+      ARTEN.forEach(function (a) { store.remove('done/' + a); });
       zeichne();
     });
     // Springt zum nächsten Termin ab dem eingestellten Datum
@@ -145,7 +163,7 @@
 
     $('datum').value = '2026-12-02';
     $('stunde').value = 10;
-    ladeQuelle();
+    laden();
   </script>
 </body>
 </html>
