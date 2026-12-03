@@ -1,6 +1,6 @@
 // StatusStore: kleiner Speicher pro Modul.
 // Lokal liegt alles als ein JSON-Objekt unter "maushaus:<modul>" im localStorage.
-// Die Synchronisierung mit dem Worker kommt später (Schritt 8), die Schnittstelle bleibt dann gleich.
+// Die Synchronisierung mit dem Worker hängt über den optionalen Hook an (app/sync.js), die Schnittstelle bleibt gleich.
 //
 // Der Speicher wird von außen übergeben (localStorage im Browser, ein Fake im Test).
 // Nur der Kern erzeugt Stores, Module bekommen ihren Store über ctx.store.
@@ -21,9 +21,20 @@ export function browserSpeicher() {
   }
 }
 
-export function erzeugeStore(modulId, speicher) {
+// hook (optional, vom Kern für die Synchronisierung): { geschrieben(pfad, wert), entfernt(pfad) }.
+// Die Schnittstelle für Module (read, write, remove, onChange) ändert sich dadurch nicht.
+export function erzeugeStore(modulId, speicher, hook) {
   var schluessel = PRAEFIX + modulId;
   var beobachter = [];
+
+  function melde(art, pfad, wert) {
+    if (!hook) return;
+    try {
+      hook[art](pfad, wert);
+    } catch (e) {
+      console.error('StatusStore-Sync-Hook fehlgeschlagen:', e);
+    }
+  }
   // Ersatz im Arbeitsspeicher, falls der Speicher ausfällt.
   var imRam = null;
 
@@ -72,6 +83,7 @@ export function erzeugeStore(modulId, speicher) {
       var daten = lade();
       daten[pfad] = wert;
       sichere(daten);
+      melde('geschrieben', pfad, wert);
       beobachter.slice().forEach(function (cb) {
         // Ein fehlerhafter Beobachter darf das Schreiben und die anderen nicht stören.
         try {
@@ -89,6 +101,7 @@ export function erzeugeStore(modulId, speicher) {
       if (!Object.prototype.hasOwnProperty.call(daten, pfad)) return;
       delete daten[pfad];
       sichere(daten);
+      melde('entfernt', pfad);
       beobachter.slice().forEach(function (cb) {
         try {
           cb(pfad, undefined);
