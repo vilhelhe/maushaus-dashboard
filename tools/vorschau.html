@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Vorschau der Müll-Kacheln mit gefälschter Uhr (nur zum Prüfen, nicht Teil der App).
+       Start im Projektordner: python3 -m http.server 8000, dann /tools/vorschau.html -->
+  <base href="../">
+  <title>Vorschau Müll-Kacheln</title>
+  <link rel="stylesheet" href="app/style.css">
+  <link rel="stylesheet" href="modules/muell/muell.css">
+  <style>
+    #steuer { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 2.6vw; font-size: 15px; color: var(--mute); }
+    #steuer button, #steuer select, #steuer input { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+    #steuer button { cursor: pointer; }
+    #buehne { width: 100%; padding: 0 2.6vw; }
+    #flaeche { height: 52vw; }
+    #info { padding: 8px 2.6vw 24px; color: var(--mute); font-size: 15px; }
+  </style>
+</head>
+<body>
+  <div id="steuer">
+    <label>Daten: <select id="quelle">
+      <option value="fixture">Testkalender (test/fixtures)</option>
+      <option value="eigen">Eigene .ics-Datei</option>
+      <option value="ende">Kalender endet (alle Termine vorbei)</option>
+      <option value="keine">Keine Daten</option>
+    </select></label>
+    <input id="datei" type="file" accept=".ics,text/calendar" hidden>
+    <label>Datum: <input id="datum" type="date"></label>
+    <label>Stunde: <input id="stunde" type="number" min="0" max="23" style="width:4em"></label>
+    <button type="button" data-p="abend">Abend vor Termin, 20 Uhr</button>
+    <button type="button" data-p="morgen">Termintag, 9 Uhr</button>
+    <button type="button" data-p="spaet">Termintag, 13 Uhr</button>
+    <button type="button" id="raus" aria-pressed="false">alle rausgestellt: aus</button>
+  </div>
+  <div id="buehne"><div id="flaeche"></div></div>
+  <div id="info"></div>
+
+  <script src="vendor/ical-1.5.0.min.js"></script>
+  <script type="module">
+    import muell from './modules/muell/module.js';
+    import { berlinJetzt } from './modules/muell/state.js';
+    import { ladeKalender } from './modules/muell/calendar.js';
+
+    var ARTEN = ['gelb', 'rest', 'bio', 'papier'];
+    var flaeche = document.getElementById('flaeche');
+    function messe() { flaeche.style.setProperty('--u', flaeche.offsetWidth / 100 + 'px'); }
+    window.addEventListener('resize', messe);
+    messe();
+
+    var $ = function (id) { return document.getElementById(id); };
+    var termine = null, rausAn = false, eigenerText = null;
+
+    // Berlin-Datum + Stunde -> Date (probiert beide Offsets, wegen Sommerzeit)
+    function berlinDate(datum, stunde) {
+      var t = datum.split('-');
+      for (var off = 0; off <= 2; off++) {
+        var d = new Date(Date.UTC(+t[0], +t[1] - 1, +t[2], stunde - off, 30));
+        var b = berlinJetzt(d);
+        if (b.datum === datum && b.stunde === stunde) return d;
+      }
+      return new Date(Date.UTC(+t[0], +t[1] - 1, +t[2], stunde - 1, 30));
+    }
+    function plusTage(datum, n) {
+      var t = datum.split('-');
+      return new Date(Date.UTC(+t[0], +t[1] - 1, +t[2] + n)).toISOString().slice(0, 10);
+    }
+    // Nächster Termin über alle Müllarten ab datum (oder null)
+    function naechster(datum) {
+      var ziel = null;
+      ARTEN.forEach(function (a) {
+        var l = (termine && termine[a]) || [];
+        for (var i = 0; i < l.length; i++) {
+          if (l[i] >= datum) { if (!ziel || l[i] < ziel) ziel = l[i]; break; }
+        }
+      });
+      return ziel;
+    }
+
+    function zeichne() {
+      var datum = $('datum').value, stunde = +$('stunde').value;
+      var raus = {};
+      if (rausAn) {
+        ARTEN.forEach(function (a) {
+          var l = (termine && termine[a]) || [];
+          for (var i = 0; i < l.length; i++) if (l[i] >= datum) { raus[a] = l[i]; break; }
+        });
+      }
+      var ctx = { now: function () { return berlinDate(datum, stunde); }, config: { rausgestellt: raus } };
+      muell.render(flaeche, termine, ctx);
+      var jetzt = berlinJetzt(ctx.now());
+      $('info').textContent = 'Gefälschte Uhr: ' + jetzt.datum + ', ' + jetzt.stunde + ' Uhr (Berlin). '
+        + 'Rahmen: grau = normal, gelb = Abend-Warnung, rot = Morgen-Warnung, grün = rausgestellt.';
+    }
+
+    function ladeText(text) {
+      return ladeKalender(function () { return Promise.resolve(text); })
+        .then(function (k) { termine = k.termine; zeichne(); })
+        .catch(function (e) { $('info').textContent = 'Fehler beim Lesen: ' + e.message; });
+    }
+
+    function ladeQuelle() {
+      var q = $('quelle').value;
+      $('datei').hidden = q !== 'eigen';
+      if (q === 'keine') { termine = null; return zeichne(); }
+      if (q === 'ende') {
+        termine = { gelb: ['2026-12-28'], rest: ['2026-12-29'], bio: ['2026-12-30'], papier: ['2026-12-31'] };
+        $('datum').value = '2027-01-02';
+        $('stunde').value = 10;
+        return zeichne();
+      }
+      if (q === 'eigen') {
+        if (eigenerText === null) { termine = null; return zeichne(); }
+        return ladeText(eigenerText);
+      }
+      return fetch('test/fixtures/muell.ics').then(function (r) { return r.text(); }).then(ladeText);
+    }
+
+    $('quelle').addEventListener('change', ladeQuelle);
+    $('datei').addEventListener('change', function (e) {
+      var f = e.target.files[0];
+      if (!f) return;
+      var r = new FileReader();
+      r.onload = function () { eigenerText = r.result; ladeQuelle(); };
+      r.readAsText(f);
+    });
+    ['datum', 'stunde'].forEach(function (id) { $(id).addEventListener('input', zeichne); });
+    $('raus').addEventListener('click', function () {
+      rausAn = !rausAn;
+      this.setAttribute('aria-pressed', rausAn);
+      this.textContent = 'alle rausgestellt: ' + (rausAn ? 'an' : 'aus');
+      zeichne();
+    });
+    // Springt zum nächsten Termin ab dem eingestellten Datum
+    document.querySelectorAll('[data-p]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var p = b.getAttribute('data-p'), ziel = naechster($('datum').value);
+        if (!ziel) return;
+        $('datum').value = p === 'abend' ? plusTage(ziel, -1) : ziel;
+        $('stunde').value = p === 'abend' ? 20 : (p === 'morgen' ? 9 : 13);
+        zeichne();
+      });
+    });
+
+    $('datum').value = '2026-12-02';
+    $('stunde').value = 10;
+    ladeQuelle();
+  </script>
+</body>
+</html>

@@ -14,5 +14,8 @@ Thumbs.db
 .idea/
 .vscode/
 
+# Eigene Kalenderdateien zum lokalen Prüfen
+lokal/
+
 # Lokale Claude-Code-Einstellungen
 .claude/settings.local.json

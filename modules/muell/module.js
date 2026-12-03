@@ -79,8 +79,11 @@ export default {
     if (!g || g.reihe.parentNode !== el) g = el.__muell = baueGeruest(el);
 
     var jetzt = berlinJetzt(ctx.now());
+    // Vorläufig: Markierungen kommen nur von außen (Vorschauseite, Tests), als
+    // { gelb: '2026-12-04', ... }. Schritt 7 liest sie stattdessen aus ctx.store.
+    var raus = (ctx.config && ctx.config.rausgestellt) || {};
     g.kacheln.forEach(function (k) {
-      zeigeZustand(k, kachelZustand(daten, k.art.key, jetzt, null));
+      zeigeZustand(k, kachelZustand(daten, k.art.key, jetzt, raus[k.art.key] || null));
     });
   },
 };
