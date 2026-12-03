@@ -76,3 +76,17 @@
 }
 .stand-alt { color: var(--warn); font-weight: 700; opacity: 1; }
 .stand-fehler { color: var(--alarm); font-weight: 700; opacity: 1; }
+
+/* Handy-Ansicht (Abschnitt 14): unter 800 Pixel Breite 2 × 2 Kacheln. Die Kacheln sind große
+   Touch-Ziele (weit über 44 Pixel). Schriften über clamp() statt --u, weil --u auf dem Handy
+   winzig wäre. Zustände, Icons und Texte sind identisch zum Tablet. */
+@media (max-width: 799px) {
+  .muell { height: auto; }
+  .muell-reihe { flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .muell-kachel { min-height: 44px; border-width: 2px; border-radius: 14px; padding: 12px 8px; gap: 6px; }
+  .muell-name { font-size: clamp(16px, 4.6vw, 22px); }
+  .muell-icon { flex: none; width: 100%; height: clamp(96px, 30vw, 150px); }
+  .muell-status { font-size: clamp(18px, 5.4vw, 26px); }
+  .muell-hinweis { font-size: clamp(13px, 3.7vw, 17px); min-height: clamp(18px, 4.8vw, 22px); }
+  .muell-stand { padding-top: 12px; min-height: 0; font-size: clamp(11px, 3.2vw, 14px); text-align: center; }
+}
