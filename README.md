@@ -9,7 +9,7 @@ Das erste Modul zeigt, welcher Müll morgen rausgebracht werden muss.
 
 Reine Web-App (HTML, CSS, JavaScript) ohne Build-Schritt, ausgeliefert über GitHub Pages.
 
-**Status:** Im Aufbau (Schritte 1 bis 8 umgesetzt, der Test zwischen Handy und Tablet steht noch aus, Anleitung: [docs/geraetetest-sync.md](docs/geraetetest-sync.md); danach Schritt 9: Fully Kiosk und Dauertest).
+**Status:** Im Aufbau (Schritte 1 bis 8 umgesetzt und getestet, Schritt 9 vorbereitet: Anleitung [docs/fully-kiosk-einrichtung.md](docs/fully-kiosk-einrichtung.md) und Checkliste [docs/dauertest.md](docs/dauertest.md). Einrichtung am Tablet, Lizenzprüfung und Dauertest stehen noch aus).
 
 Tests: `npm test` (nutzt `node --test`, braucht Node 18 oder neuer).
 
