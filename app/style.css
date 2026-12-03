@@ -1,0 +1,55 @@
+/* Kern-Stil: Farben, Seitengerüst, Kopfzeile, Fehlerfläche.
+   Farbschema fest dunkel (Abschnitt 10 des Architekturdokuments), Werte aus dem Prototyp.
+   Module nutzen nur die Variablen und ihre Größen als calc(var(--u) * N). */
+
+:root {
+  --bg: #16191C;
+  --card: #222629;
+  --ink: #ECEEEF;
+  --mute: #A3ABB2;
+  --line: #343A40;
+  --warn: #FBBF24;
+  --alarm: #F87171;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+/* Gesamtfläche im Seitenverhältnis 16:10, Maße wie im Prototyp */
+#app {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  max-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 2.4vw 2.6vw;
+  gap: 2vw;
+  overflow: hidden;
+}
+
+.kopf { display: flex; justify-content: space-between; align-items: baseline; }
+.kopf-wochentag { font-size: 3vw; font-weight: 600; }
+.kopf-tag { font-size: 2vw; font-weight: 400; color: var(--mute); }
+.kopf-zeit { font-size: 7vw; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+
+.raster { flex: 1; display: grid; gap: 1.6vw; min-height: 0; }
+.flaeche { min-width: 0; min-height: 0; overflow: hidden; position: relative; }
+.modul { width: 100%; height: 100%; }
+
+/* Fehlerfläche eines Moduls: ruhig, ohne Technik */
+.fehlerflaeche {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 1);
+  background: var(--card);
+  border: calc(var(--u) * 0.5) solid var(--line);
+  border-radius: calc(var(--u) * 1.6);
+  text-align: center;
+}
+.fehler-titel { font-size: calc(var(--u) * 2.2); font-weight: 600; }
+.fehler-stand { font-size: calc(var(--u) * 1.6); color: var(--mute); }
