@@ -1,0 +1,125 @@
+// Laufzeit des Kerns: ruft die Module auf und isoliert ihre Fehler.
+// Kein DOM-Zugriff hier. Flächen, Stores und Fehleranzeige kommen von außen (main.js),
+// dadurch lässt sich die Laufzeit ohne Browser testen.
+//
+// Regel: Jeder Aufruf eines Moduls (load, render, onTick) läuft in try/catch.
+// Ein Fehler betrifft nur dieses Modul, alle anderen laufen weiter.
+
+// Tagesschlüssel "JJJJ-MM-TT" aus der Gerätezeit, zum Erkennen des Tageswechsels.
+export function tagesschluessel(datum) {
+  return datum.getFullYear() + '-' + (datum.getMonth() + 1) + '-' + datum.getDate();
+}
+
+// eintraege: Liste aus config.js ({ modul, position, config })
+// abhaengigkeiten:
+//   flaeche(eintrag)        -> Element, in das das Modul zeichnet
+//   erzeugeStore(modulId)   -> StatusStore des Moduls
+//   api                     -> Funktion für Worker-Aufrufe (Platzhalter bis Schritt 3)
+//   now()                   -> aktuelle Zeit
+//   zeigeFehler(el, modul, letzterStand) -> ruhige Fehlermeldung in die Fläche
+export function erzeugeLaufzeit(eintraege, abhaengigkeiten) {
+  var dep = abhaengigkeiten;
+  var letzterTag = null;
+
+  var zustaende = eintraege.map(function (eintrag) {
+    var modul = eintrag.modul;
+    return {
+      modul: modul,
+      el: dep.flaeche(eintrag),
+      ctx: {
+        store: dep.erzeugeStore(modul.id),
+        api: dep.api,
+        now: dep.now,
+        config: eintrag.config || {},
+      },
+      daten: null,
+      hatDaten: false,
+      letzteLadung: null, // Zeit der letzten erfolgreichen Ladung
+      letzterStand: null, // Zeit des letzten erfolgreichen Zeichnens
+      laedt: false,
+    };
+  });
+
+  function fehler(z, wo, e) {
+    // Details nur in die Konsole, auf der Fläche steht nur eine ruhige Meldung.
+    console.error('Modul "' + z.modul.id + '" (' + wo + ') fehlgeschlagen:', e);
+    try {
+      dep.zeigeFehler(z.el, z.modul, z.letzterStand);
+    } catch (e2) {
+      console.error('Fehleranzeige für "' + z.modul.id + '" fehlgeschlagen:', e2);
+    }
+  }
+
+  function zeichne(z) {
+    try {
+      z.modul.render(z.el, z.daten, z.ctx);
+      z.letzterStand = dep.now();
+    } catch (e) {
+      fehler(z, 'render', e);
+    }
+  }
+
+  function ladeUndZeichne(z) {
+    if (z.laedt) return Promise.resolve();
+    z.laedt = true;
+    var jetzt = dep.now();
+    var ergebnis;
+    try {
+      // Promise.resolve fängt auch den Fall ab, dass load() nicht async ist.
+      ergebnis = Promise.resolve(z.modul.load(z.ctx));
+    } catch (e) {
+      ergebnis = Promise.reject(e);
+    }
+    return ergebnis.then(
+      function (daten) {
+        z.laedt = false;
+        z.daten = daten;
+        z.hatDaten = true;
+        z.letzteLadung = jetzt;
+        zeichne(z);
+      },
+      function (e) {
+        z.laedt = false;
+        // letzteLadung bleibt unverändert: der nächste Minutentakt versucht es erneut.
+        fehler(z, 'load', e);
+      }
+    );
+  }
+
+  function faellig(z, jetzt) {
+    if (z.letzteLadung === null) return true;
+    var minuten = (jetzt.getTime() - z.letzteLadung.getTime()) / 60000;
+    return minuten >= z.modul.refreshMinutes;
+  }
+
+  return {
+    // Erster Start: alle Module laden und zeichnen.
+    start: function () {
+      letzterTag = tagesschluessel(dep.now());
+      return Promise.all(zustaende.map(ladeUndZeichne));
+    },
+
+    // Minutentakt: onTick, bei Bedarf load (Takt refreshMinutes, Tageswechsel, nach Fehler).
+    tick: function () {
+      var jetzt = dep.now();
+      var tag = tagesschluessel(jetzt);
+      var tageswechsel = tag !== letzterTag;
+      letzterTag = tag;
+      return Promise.all(
+        zustaende.map(function (z) {
+          if (tageswechsel || faellig(z, jetzt)) return ladeUndZeichne(z);
+          if (typeof z.modul.onTick !== 'function') return Promise.resolve();
+          try {
+            // Gibt onTick false zurück, bleibt die Anzeige unverändert.
+            // Sonst zeichnet der Kern mit den letzten Daten neu.
+            var neu = z.modul.onTick(jetzt, z.ctx);
+            if (neu !== false && z.hatDaten) zeichne(z);
+          } catch (e) {
+            fehler(z, 'onTick', e);
+          }
+          return Promise.resolve();
+        })
+      );
+    },
+  };
+}
