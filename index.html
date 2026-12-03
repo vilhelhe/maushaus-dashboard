@@ -3,36 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <title>Maushaus Dashboard</title>
-  <style>
-    body { margin: 0; padding: 24px; font-family: sans-serif; background: #F3F4F2; color: #1D2125; }
-    h1 { margin: 0 0 4px; font-size: 32px; }
-    p { margin: 0 0 16px; color: #5C646C; }
-    table { border-collapse: collapse; font-size: 20px; }
-    td { padding: 6px 16px 6px 0; border-bottom: 1px solid #DADDD8; }
-    .ok { color: #2E9E4F; font-weight: bold; }
-    .nein { color: #DC2626; font-weight: bold; }
-    /* Prüfobjekt für aspect-ratio: Breite 200, Seitenverhältnis 2:1 -> Höhe muss 100 sein */
-    #ar { width: 200px; aspect-ratio: 2 / 1; position: absolute; left: -9999px; }
-    /* Prüfobjekt für Grid mit gap: zwei Spalten à 50px mit 10px Abstand -> zweites Kind beginnt bei 60 */
-    #gr { display: grid; grid-template-columns: 50px 50px; gap: 10px; position: absolute; left: -9999px; }
-    #gr div { height: 10px; }
-  </style>
+  <link rel="stylesheet" href="app/style.css">
 </head>
 <body>
-  <h1>Maushaus Dashboard</h1>
-  <p>Gerätetest (Schritt 1). Diese Seite wird später durch das echte Dashboard ersetzt.</p>
-
-  <table id="ergebnis"></table>
-
-  <div id="ar"></div>
-  <div id="gr"><div></div><div></div></div>
+  <div id="app"></div>
 
   <!-- Ältere WebViews ohne ES-Module führen nur dieses Skript aus. -->
   <script nomodule>
-    document.getElementById('ergebnis').innerHTML =
-      '<tr><td>ES-Module</td><td class="nein">NEIN: Build mit esbuild nötig</td></tr>';
+    document.getElementById('app').textContent =
+      'Dieser Browser kann keine ES-Module. Ein Build mit esbuild wird nötig (siehe Architekturdokument).';
   </script>
-  <script type="module" src="app/selftest.js"></script>
+  <script type="module" src="app/main.js"></script>
 </body>
 </html>
