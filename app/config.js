@@ -12,7 +12,7 @@ import muell from '../modules/muell/module.js';
 
 // Adresse des Workers (kein Geheimnis, der Token ist es). Nur der Kern benutzt sie.
 // Leer lassen = keine Anbindung: Die App läuft dann rein lokal ("Synchronisierung aus").
-export var workerUrl = '';
+export var workerUrl = 'https://maushaus-worker.maushaus.workers.dev';
 
 // Raster unter der Kopfzeile: 12 Spalten × 6 Zeilen (Vorschlag aus dem Architekturdokument).
 export var raster = { spalten: 12, zeilen: 6 };
