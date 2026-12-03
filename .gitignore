@@ -1,0 +1,18 @@
+# Cloudflare Worker (lokale Entwicklung)
+node_modules/
+.wrangler/
+.dev.vars
+
+# Secrets und lokale Einstellungen: nie ins Repository
+.env
+.env.*
+*.local
+
+# Betriebssystem und Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Lokale Claude-Code-Einstellungen
+.claude/settings.local.json
