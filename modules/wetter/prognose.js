@@ -2,16 +2,17 @@
 // kein DOM, kein Netz, keine Uhr. Datum und Stunde sind Gerätezeit (Europe/Berlin) und
 // kommen als Text bzw. Zahl herein, es wird nie nach UTC umgerechnet.
 
-import { MORGEN_AB, ABSCHNITTE, NIESEL_AB_MM } from './config.js';
+import { MORGEN_AB, ABSCHNITTE } from './config.js';
 
 // Rangfolge für "auffälligstes Wetter": je weiter hinten, desto wichtiger.
-var RANG = ['klar', 'wolkig', 'bedeckt', 'nebel', 'regen', 'schnee', 'gewitter'];
+var RANG = ['klar', 'wolkig', 'bedeckt', 'nebel', 'niesel', 'regen-leicht', 'regen', 'regen-stark',
+  'schnee', 'gewitter'];
 
 function zahl(v) {
   return typeof v === 'number' && isFinite(v) ? v : null;
 }
 
-// Antwort von Open-Meteo -> Liste { datum, stunde, temp, gefuehlt, regen, niederschlag, code, tag }.
+// Antwort von Open-Meteo -> Liste { datum, stunde, temp, gefuehlt, regen, code, tag }.
 // Nur diese Felder werden gespeichert, die Koordinaten der Antwort bleiben außen vor.
 export function leseStunden(antwort) {
   var h = antwort && antwort.hourly;
@@ -28,7 +29,6 @@ export function leseStunden(antwort) {
       temp: wert('temperature_2m', i),
       gefuehlt: wert('apparent_temperature', i),
       regen: wert('precipitation_probability', i),
-      niederschlag: wert('precipitation', i),
       code: wert('weather_code', i),
       tag: wert('is_day', i) !== 0,
     };
@@ -36,13 +36,16 @@ export function leseStunden(antwort) {
 }
 
 // WMO-Wettercode -> Art aus RANG, oder null bei unbekanntem Code.
-export function wetterArt(code, niederschlag) {
+export function wetterArt(code) {
   if (code === 0 || code === 1) return 'klar';
   if (code === 2) return 'wolkig';
   if (code === 3) return 'bedeckt';
   if (code === 45 || code === 48) return 'nebel';
-  if (code >= 51 && code <= 55) return niederschlag >= NIESEL_AB_MM ? 'regen' : 'bedeckt';
-  if ((code >= 56 && code <= 67) || (code >= 80 && code <= 82)) return 'regen';
+  // 56/57 und 66/67 sind gefrierender Niesel bzw. Regen, 80 bis 82 Schauer.
+  if (code >= 51 && code <= 57) return 'niesel';
+  if (code === 61 || code === 80) return 'regen-leicht';
+  if (code === 63 || code === 66 || code === 81) return 'regen';
+  if (code === 65 || code === 67 || code === 82) return 'regen-stark';
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'schnee';
   if (code >= 95 && code <= 99) return 'gewitter';
   return null;
@@ -76,7 +79,7 @@ function abschnitt(def, stunden, vergangen) {
       extrem = s;
     }
     if (s.regen !== null && (regen === null || s.regen > regen)) regen = s.regen;
-    var art = wetterArt(s.code, s.niederschlag);
+    var art = wetterArt(s.code);
     var rang = RANG.indexOf(art);
     if (art !== null && (auffaellig === null || rang > auffaellig.rang)) {
       auffaellig = { rang: rang, art: art, tag: s.tag };

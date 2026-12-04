@@ -5,16 +5,15 @@ import { leseStunden, wetterArt, folgetag, prognose } from '../modules/wetter/pr
 // Ein Tag mit 24 Stunden: Temperatur = Stunde, gefühlt = Stunde - 2, Regen = Stunde.
 function antwort(daten, aendern) {
   var h = { time: [], temperature_2m: [], apparent_temperature: [], precipitation_probability: [],
-    precipitation: [], weather_code: [], is_day: [] };
+    weather_code: [], is_day: [] };
   daten.forEach(function (datum) {
     for (var s = 0; s < 24; s++) {
-      var w = { temp: s, gefuehlt: s - 2, regen: s, mm: 0, code: 0, tag: s >= 8 && s < 17 ? 1 : 0 };
+      var w = { temp: s, gefuehlt: s - 2, regen: s, code: 0, tag: s >= 8 && s < 17 ? 1 : 0 };
       if (aendern) aendern(w, s, datum);
       h.time.push(datum + 'T' + (s < 10 ? '0' : '') + s + ':00');
       h.temperature_2m.push(w.temp);
       h.apparent_temperature.push(w.gefuehlt);
       h.precipitation_probability.push(w.regen);
-      h.precipitation.push(w.mm);
       h.weather_code.push(w.code);
       h.is_day.push(w.tag);
     }
@@ -30,7 +29,7 @@ function p(datum, stunde, stunden) {
 
 test('leseStunden: keine Koordinaten, unerwartete Antwort wirft', function () {
   assert.deepEqual(Object.keys(STUNDEN[0]).sort(),
-    ['code', 'datum', 'gefuehlt', 'niederschlag', 'regen', 'stunde', 'tag', 'temp']);
+    ['code', 'datum', 'gefuehlt', 'regen', 'stunde', 'tag', 'temp']);
   assert.throws(function () { leseStunden({ error: true }); });
 });
 
@@ -79,14 +78,14 @@ test('fehlende Werte bleiben null, nie 0; -0 wird 0', function () {
   assert.ok(Object.is(p('2026-12-31', 5, kalt).abschnitte[0].gefuehlt, 0));
 });
 
-test('Wettercodes und Niesel ohne messbaren Niederschlag', function () {
-  assert.equal(wetterArt(51, 0), 'bedeckt');
-  assert.equal(wetterArt(51, 0.1), 'regen');
-  assert.equal(wetterArt(61, 0), 'regen');
-  assert.equal(wetterArt(45, 0), 'nebel');
-  assert.equal(wetterArt(85, 1), 'schnee');
-  assert.equal(wetterArt(95, 1), 'gewitter');
-  assert.equal(wetterArt(1234, 0), null);
+test('Wettercodes: Niesel und drei Regenstufen', function () {
+  var erwartet = { 3: 'bedeckt', 45: 'nebel', 51: 'niesel', 55: 'niesel', 57: 'niesel', 61: 'regen-leicht',
+    63: 'regen', 65: 'regen-stark', 66: 'regen', 67: 'regen-stark', 80: 'regen-leicht', 81: 'regen',
+    82: 'regen-stark', 85: 'schnee', 95: 'gewitter' };
+  Object.keys(erwartet).forEach(function (code) {
+    assert.equal(wetterArt(Number(code)), erwartet[code], 'Code ' + code);
+  });
+  assert.equal(wetterArt(1234), null);
 });
 
 test('auffälligstes Wetter gewinnt; nachts Mond', function () {
