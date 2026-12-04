@@ -1,7 +1,20 @@
 /* Modul Wetter. Größen nur als calc(var(--u) * N), --u setzt der Kern. Farben aus app/style.css. */
 
-.wetter { height: 100%; display: flex; flex-direction: column; }
-.wetter-titel { margin: 0 0 calc(var(--u) * 2); font-size: calc(var(--u) * 4); text-align: center; }
+.wetter { position: relative; height: 100%; display: flex; flex-direction: column; }
+/* Die Überschrift sitzt mittig auf der Rahmenlinie des Kerns und braucht so keine eigene Zeile:
+   Die Kacheln beginnen auf gleicher Höhe wie in anderen Modulen. */
+.wetter-titel {
+  position: absolute;
+  top: calc(var(--rahmen-innen) * -1 - var(--u) * 2.4);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0 calc(var(--u) * 2.6);
+  background: var(--bg);
+  font-size: calc(var(--u) * 4);
+  line-height: calc(var(--u) * 4.8);
+  white-space: nowrap;
+}
 .wetter-titel.morgen { color: var(--warn); }
 
 .wetter-reihe {

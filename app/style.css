@@ -38,6 +38,27 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .flaeche { min-width: 0; min-height: 0; overflow: hidden; position: relative; }
 .modul { width: 100%; height: 100%; }
 
+/* Rahmen um jede Modulfläche (nur Tablet). Die Linie liegt als eigene Ebene innerhalb der Fläche,
+   um --rahmen-titel nach unten versetzt: So kann ein Modul eine Überschrift auf die Linie setzen,
+   ohne dass overflow: hidden fällt. --rahmen-innen ist der Abstand von der Linie zum Modulinhalt.
+   Eine solche Überschrift steht absolut mit ihrer Mitte bei -var(--rahmen-innen). */
+@media (min-width: 800px) {
+  :root { --rahmen-titel: 1.2vw; --rahmen-innen: 1.1vw; }
+  .raster { margin-top: calc(-0.5vw - var(--rahmen-titel)); }
+  .flaeche { padding: calc(var(--rahmen-titel) + var(--rahmen-innen)) var(--rahmen-innen) 0.5vw; }
+  .flaeche::before {
+    content: '';
+    position: absolute;
+    top: var(--rahmen-titel);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border: 2px solid #4A535B;
+    border-radius: 1.4vw;
+    pointer-events: none;
+  }
+}
+
 /* Fehlerfläche eines Moduls: ruhig, ohne Technik */
 .fehlerflaeche {
   height: 100%;
