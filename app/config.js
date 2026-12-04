@@ -7,6 +7,7 @@
 
 import muell from '../modules/muell/module.js';
 import wetter from '../modules/wetter/module.js';
+import fotos from '../modules/fotos/module.js';
 // Testmodule (nur zum Prüfen, siehe Kommentar unten):
 // import testfest from '../modules/test/fest.js';
 // import testfehler from '../modules/test/fehler.js';
@@ -19,10 +20,14 @@ export var workerUrl = 'https://maushaus-worker.maushaus.workers.dev';
 export var raster = { spalten: 12, zeilen: 6 };
 
 // Pro Modul: Position in Zellen (spalte und zeile zählen ab 1), eigene Modulkonfiguration.
+// Statt "position" kann ein Eintrag ueber: '<modulId>' tragen: Er liegt dann über der Fläche
+// dieses Moduls, sichtbar nur, solange es nichts zu melden hat (nur auf dem Tablet).
 export var eintraege = [
   // Layout-Experiment: Müll links auf der halben Breite (2 × 2 Kacheln), Wetter rechts.
   { modul: muell, position: { spalte: 1, zeile: 1, breite: 6, hoehe: 6 }, config: { icsQuelle: 'muell-ics', spalten: 2 } },
   { modul: wetter, position: { spalte: 7, zeile: 1, breite: 6, hoehe: 6 }, config: { quelle: 'wetter' } },
+  // Maus statt vier grauer Tonnen. Antippen blendet sie für pauseSekunden aus.
+  { modul: fotos, ueber: 'muell', config: { pauseSekunden: 20 } },
 
   // Testmodule einschalten: Müll oben auf hoehe: 4 verkleinern, dann diese Zeilen aktivieren
   // (und die beiden Importe oben).

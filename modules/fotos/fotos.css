@@ -1,0 +1,7 @@
+/* Modul Fotos: das Bild füllt die Fläche, "contain" erhält das Seitenverhältnis. */
+.fotos-bild {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
