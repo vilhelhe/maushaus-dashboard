@@ -4,7 +4,7 @@ Basisdokument für die Umsetzung mit Claude Code. Stand: 3. Dezember 2026.
 
 ## Plattform und Module (Maushaus Dashboard)
 
-Das Dashboard besteht aus einem schlanken Kern und Modulen, die jeweils eine Anzeige kapseln. Die Müllanzeige ist das erste Modul, das Wetter ist als Platzhalter (feste Grafik, noch ohne Daten) das zweite. Weitere Module sind absehbar, aber noch nicht gebaut: Smart Home und Sensorwerte, Uhr oder Fotos.
+Das Dashboard besteht aus einem schlanken Kern und Modulen, die jeweils eine Anzeige kapseln. Die Müllanzeige ist das erste Modul, das Wetter das zweite. Weitere Module sind absehbar, aber noch nicht gebaut: Smart Home und Sensorwerte, Uhr oder Fotos.
 
 ### Entscheidungen
 
@@ -39,10 +39,12 @@ maushaus-dashboard/
       calendar.js         Abruf, Parsen, Cache
       ui.js               Rendern
       icons/              24 SVG-Icons
-    wetter/               Modul Wetter (Platzhalter)
-      module.js           Modul-Vertrag, zeigt nur eine feste Grafik
+    wetter/               Modul Wetter
+      module.js           Modul-Vertrag, Laden, Cache, Zeichnen
+      config.js           Abschnittszeiten, 20-Uhr-Wechsel, Symbole
+      prognose.js         Tagesabschnitte, Glätte, Cache-Prüfung, Stand-Zeile (reine Funktionen)
       wetter.css          Stil, blendet sich auf dem Handy aus
-      platzhalter.svg     Platzhalter-Grafik (Sonne und Wolke)
+      icons/              12 SVG-Icons
   worker/
     wrangler.toml
     src/index.js          Routen, Token, CORS
@@ -101,7 +103,7 @@ export default {
 | Modul | Datenquelle | Was die Architektur dafür braucht |
 | --- | --- | --- |
 | Müll | Kalender als .ics-Datei | Benannte Quelle `muell-ics` (URL geheim, Abschnitt 5), Status im Worker (Abschnitt 14) |
-| Wetter (Platzhalter vorhanden, Umsetzung beschlossen) | Open-Meteo (Abschnitt „Modul Wetter“) | Benannte Quelle `wetter` im Worker (die Koordinaten sind privat) |
+| Wetter | Open-Meteo (Abschnitt „Modul Wetter“) | Benannte Quelle `wetter` im Worker (die Koordinaten sind privat) |
 | Smart Home und Sensorwerte | Geräte im Heimnetz, noch offen | Ein Heimserver meldet die Werte per `PUT /api/<modul>/<pfad>` an den Worker, das Modul liest sie dort |
 | Uhr, Fotos oder Ähnliches | Gerät selbst oder Bilddateien, noch offen | Reine Anzeige ohne Worker, Fotos aus dem Repository oder einem externen Speicher |
 
@@ -128,6 +130,8 @@ Entschieden am 4. Dezember 2026. Zweck: auf einen Blick wissen, wie man sich heu
 - **Zeitraum:** Bis 20 Uhr der heutige Tag, ab 20 Uhr der Folgetag, deutlich mit „Morgen“ beschriftet. Vergangene Abschnitte des heutigen Tages werden abgedunkelt.
 - **Fehlerfälle:** Ohne Netz gilt der Cache, aber nur, wenn er den angezeigten Tag enthält, sonst „Keine Daten“. Fehlende Einzelwerte werden als Strich gezeigt, nie als 0.
 - **Handy:** Das Modul bleibt dort ausgeblendet.
+- **Umsetzung:** `modules/wetter/` mit `ctx.config.quelle: 'wetter'`, Cache im Store unter `prognose` (wird nicht synchronisiert). Das Modul lädt stündlich und zeichnet jede Minute neu. Die Stand-Zeile wird nach 3 Stunden ohne Laden auffällig. Vorschau mit erfundenen Daten: `tools/vorschau-wetter.html`. Der Test auf dem Tablet steht noch aus.
+- **Einrichtung (selbst zu erledigen):** Im Ordner `worker/` `wrangler secret put SRC_WETTER` ausführen und die Abruf-Adresse mit den eigenen Koordinaten eingeben (nur im Terminal, nie in eine Datei im Repository).
 - **Bekanntes Risiko (ungeprüft):** Open-Meteo begrenzt Abrufe pro IP-Adresse, Worker teilen sich ihre Adressen. Treten oft Ablehnungen auf, wird über Direktabruf oder Bright Sky neu entschieden.
 
 ### Abnahmekriterien für den Kern

@@ -1,6 +1,6 @@
 # Maushaus Dashboard
 
-Dashboard für ein altes Fire HD 10 (7. Generation, 2017), das dauerhaft Informationen anzeigt. Das erste Modul zeigt, welcher Müll morgen rausgebracht werden muss. Das Wetter ist als Platzhalter (feste Grafik, noch ohne Daten) das zweite Modul. Weitere Module (Smart Home und Sensorwerte, Uhr oder Fotos) sind absehbar, aber noch nicht gebaut.
+Dashboard für ein altes Fire HD 10 (7. Generation, 2017), das dauerhaft Informationen anzeigt. Das erste Modul zeigt, welcher Müll morgen rausgebracht werden muss. Das Wetter von heute ist das zweite Modul. Weitere Module (Smart Home und Sensorwerte, Uhr oder Fotos) sind absehbar, aber noch nicht gebaut.
 
 Maßgeblich ist das Architekturdokument `docs/ARCHITEKTUR.md`. Bei einem Widerspruch zwischen dieser Datei und dem Dokument gilt das Dokument. Entscheidungen daraus werden nicht stillschweigend geändert: erst fragen, dann das Dokument mit anpassen.
 
@@ -37,7 +37,7 @@ maushaus-dashboard/
   app/                    Kern: main.js, layout.js, store.js, sync.js, config.js
   modules/
     muell/                Modul Müll: module.js, config.js, state.js, calendar.js, ui.js, icons/
-    wetter/               Modul Wetter (Platzhalter): module.js, wetter.css, platzhalter.svg
+    wetter/               Modul Wetter: module.js, config.js, prognose.js, wetter.css, icons/
   worker/                 wrangler.toml, src/index.js, src/modules/muell.js
   docs/                   ARCHITEKTUR.md
 ```
@@ -74,7 +74,7 @@ Jede Kachel hat genau einen von sechs Zuständen:
 
 ## Modul Wetter
 
-Umsetzung läuft (bis dahin zeigt die App den Platzhalter). Maßgeblich ist der Abschnitt „Modul Wetter“ im Architekturdokument: Open-Meteo über `GET /api/proxy/wetter` (Secret `SRC_WETTER`, Koordinaten nie ins Repository), drei Tagesabschnitte, nur Werte ohne Kleidungstipp, ab 20 Uhr der Folgetag, eigene Icons.
+Maßgeblich ist der Abschnitt „Modul Wetter“ im Architekturdokument: Open-Meteo über `GET /api/proxy/wetter` (Secret `SRC_WETTER`, Koordinaten nie ins Repository), drei Tagesabschnitte, nur Werte ohne Kleidungstipp, ab 20 Uhr der Folgetag, eigene Icons, Hinweise „Blitzeis“ und „Glätte möglich“.
 
 ## Worker und Synchronisierung
 
@@ -87,7 +87,7 @@ Das Abhaken von unterwegs (Handy) ist eine Muss-Anforderung.
 - **Daten:** KV-Schlüssel `<modul>:<pfad>`, z. B. `muell:done/gelb`. Der Müll-Eintrag hat die Form `{ pickup, done, updatedAt }`. Der Client schickt `done` immer explizit als `true` oder `false`, nie „umschalten“. Einträge laufen nach 7 Tagen ab.
 - **Abgleich:** Tippen ändert sofort lokal, danach folgt der `PUT`. Schlägt er fehl, gilt die Änderung als ausstehend und wird später wiederholt. Ein ausstehender lokaler Eintrag gewinnt immer, sonst entscheidet `updatedAt` des Workers. Das Tablet fragt `GET /api/state` jede Minute ab, das Handy beim Öffnen und beim Zurückkehren in den Vordergrund.
 - **Limits im Gratis-Tarif:** 100.000 Worker-Anfragen pro Tag, 100.000 KV-Lesezugriffe und nur 1.000 KV-Schreibzugriffe pro Tag. Schreibzugriffe sparsam einsetzen.
-- **Handy-Ansicht:** Unter 800 Pixel Breite 2 × 2 Kacheln, kompaktere Kopfzeile, Schriftgrößen über `clamp()`, Touch-Ziele von mindestens 44 Pixel. Das Wetter-Modul ist dort ausgeblendet. Tablet: Müll belegt die linke Hälfte als 2 × 2 (`config.spalten: 2`, Regeln in `@media (min-width: 800px)` mit größeren `--u`-Faktoren), rechts steht der Wetter-Platzhalter (Entscheidung vom 3. Dezember 2026, Raster-Abschnitt und Abschnitt 10 im Dokument).
+- **Handy-Ansicht:** Unter 800 Pixel Breite 2 × 2 Kacheln, kompaktere Kopfzeile, Schriftgrößen über `clamp()`, Touch-Ziele von mindestens 44 Pixel. Das Wetter-Modul ist dort ausgeblendet. Tablet: Müll belegt die linke Hälfte als 2 × 2 (`config.spalten: 2`, Regeln in `@media (min-width: 800px)` mit größeren `--u`-Faktoren), rechts steht das Wetter (Entscheidung vom 3. Dezember 2026, Raster-Abschnitt und Abschnitt 10 im Dokument).
 
 ## Tests und Abnahme
 
