@@ -130,7 +130,7 @@ Entschieden am 4. Dezember 2026. Zweck: auf einen Blick wissen, wie man sich heu
 - **Zeitraum:** Bis 20 Uhr der heutige Tag, ab 20 Uhr der Folgetag, deutlich mit „Morgen“ beschriftet. Vergangene Abschnitte des heutigen Tages werden abgedunkelt.
 - **Fehlerfälle:** Ohne Netz gilt der Cache, aber nur, wenn er den angezeigten Tag enthält, sonst „Keine Daten“. Fehlende Einzelwerte werden als Strich gezeigt, nie als 0.
 - **Handy:** Das Modul bleibt dort ausgeblendet.
-- **Umsetzung:** `modules/wetter/` mit `ctx.config.quelle: 'wetter'`, Cache im Store unter `prognose` (wird nicht synchronisiert). Das Modul lädt stündlich und zeichnet jede Minute neu. Die Stand-Zeile wird nach 3 Stunden ohne Laden auffällig. Vorschau mit erfundenen Daten: `tools/vorschau-wetter.html`. Der Test auf dem Tablet steht noch aus.
+- **Umsetzung:** `modules/wetter/` mit `ctx.config.quelle: 'wetter'`, Cache im Store unter `prognose` (wird nicht synchronisiert). Das Modul lädt stündlich und zeichnet jede Minute neu. Die Stand-Zeile wird nach 3 Stunden ohne Laden auffällig. Vorschau mit erfundenen Daten: `tools/vorschau-wetter.html`. Auf dem Tablet mit echten Daten geprüft (Rückmeldung des Nutzers am 4. Dezember 2026), Glätte-Hinweise dort noch nicht beobachtet.
 - **Einrichtung (selbst zu erledigen):** Im Ordner `worker/` `npx wrangler@3.114.17 secret put SRC_WETTER` ausführen (Wrangler ist nicht fest installiert) und die Abruf-Adresse mit den eigenen Koordinaten eingeben (nur im Terminal, nie in eine Datei im Repository).
 - **Bekanntes Risiko (ungeprüft):** Open-Meteo begrenzt Abrufe pro IP-Adresse, Worker teilen sich ihre Adressen. Treten oft Ablehnungen auf, wird über Direktabruf oder Bright Sky neu entschieden.
 
