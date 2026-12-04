@@ -44,6 +44,7 @@ maushaus-dashboard/
 
 - **Kern:** Seitengerüst mit Kopfzeile (Wochentag, Datum, Uhrzeit) und Raster, Zeitgeber (Minutentakt, Tageswechsel), allgemeiner `StatusStore` (lokal im `localStorage` unter `maushaus:<modul>`, Sync über den Worker) und Fehlerisolation. Wirft ein Modul einen Fehler, fällt nur seine Fläche aus.
 - **Modul-Vertrag:** Jedes Modul exportiert `id`, `name`, `refreshMinutes`, `minSize`, `load(ctx)`, `render(el, data, ctx)` und optional `onTick(now, ctx)`. Das `ctx` enthält `store`, `api`, `now()` und `config`. Ein Modul kennt weder andere Module noch das Raster und greift nicht direkt auf `localStorage` oder die Worker-Adresse zu.
+- **Rahmen:** Ab 800 Pixel Breite rahmt der Kern jede Modulfläche. Überschriften sitzen auf der Rahmenlinie (`--rahmen-innen`), nicht in einer eigenen Zeile (Raster-Abschnitt im Dokument).
 - **Größen:** Der Kern setzt an jede Modulfläche die CSS-Variable `--u` (1 % der Flächenbreite). Module geben Größen als `calc(var(--u) * N)` an, nicht in `vw` oder festen Pixeln.
 - **Vertrag klein halten:** Er wird am Müll-Modul geschnitten und erst erweitert, wenn ein zweites Modul etwas braucht. Keine Module oder Abstraktionen auf Vorrat.
 
