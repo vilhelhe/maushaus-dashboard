@@ -153,7 +153,7 @@ Entschieden und gebaut am 4. Dezember 2026. Zweck: Solange beim Müll nichts ans
 - **Verdeckt** wird nur die Müllfläche innerhalb des Rahmens, samt Stand-Zeile. Auch Hinweise zur Synchronisierung sind dann erst nach einem Tipp zu sehen. Das Wetter bleibt sichtbar. Auf dem Handy (unter 800 Pixel Breite) zeigt der Kern keine Overlays.
 - **Bild:** Vorerst nur der Platzhalter `modules/fotos/icons/platzhalter.svg` (Maus, „Heute kein Müll“). Eine Quelle für private Fotos kommt später. Private Fotos gehören nicht ins Repository.
 - **Vorschau** mit erfundenen Terminen: `tools/vorschau-fotos.html`.
-- **Gerätetest:** Das Bild erscheint auf dem Tablet (Rückmeldung des Nutzers am 4. Dezember 2026). Antippen, Rückkehr nach 20 Sekunden und das Verschwinden vor einer Abholung sind dort noch nicht bestätigt.
+- **Gerätetest:** Auf dem Tablet erscheint das Bild, Antippen blendet es aus und es kommt zurück (Rückmeldungen des Nutzers am 4. Dezember 2026). Das Verschwinden vor einer Abholung ist dort noch nicht beobachtet.
 - **Noch offen:** Quelle der privaten Fotos.
 
 ### Abnahmekriterien für den Kern
