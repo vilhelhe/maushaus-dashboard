@@ -1,6 +1,6 @@
 # Maushaus Dashboard
 
-Dashboard für ein altes Fire HD 10 (7. Generation, 2017), das dauerhaft Informationen anzeigt. Das erste Modul zeigt, welcher Müll morgen rausgebracht werden muss. Das Wetter von heute ist das zweite Modul. Weitere Module (Smart Home und Sensorwerte, Uhr oder Fotos) sind absehbar, aber noch nicht gebaut.
+Dashboard für ein altes Fire HD 10 (7. Generation, 2017), das dauerhaft Informationen anzeigt. Das erste Modul zeigt, welcher Müll morgen rausgebracht werden muss. Das Wetter von heute ist das zweite Modul, Fotos (vorerst ein Platzhalterbild) das dritte. Weitere Module (Smart Home und Sensorwerte, Uhr) sind absehbar, aber noch nicht gebaut.
 
 Maßgeblich ist das Architekturdokument `docs/ARCHITEKTUR.md`. Bei einem Widerspruch zwischen dieser Datei und dem Dokument gilt das Dokument. Entscheidungen daraus werden nicht stillschweigend geändert: erst fragen, dann das Dokument mit anpassen.
 
@@ -34,16 +34,17 @@ Ein schlanker Kern plus Module in festen Ordnern. Kein Plugin-System, kein dynam
 ```text
 maushaus-dashboard/
   index.html
-  app/                    Kern: main.js, layout.js, store.js, sync.js, config.js
+  app/                    Kern: main.js, layout.js, overlay.js, store.js, sync.js, config.js
   modules/
     muell/                Modul Müll: module.js, config.js, state.js, calendar.js, ui.js, icons/
     wetter/               Modul Wetter: module.js, config.js, prognose.js, wetter.css, icons/
+    fotos/                Modul Fotos: module.js, fotos.css, icons/
   worker/                 wrangler.toml, src/index.js, src/modules/muell.js
   docs/                   ARCHITEKTUR.md
 ```
 
 - **Kern:** Seitengerüst mit Kopfzeile (Wochentag, Datum, Uhrzeit) und Raster, Zeitgeber (Minutentakt, Tageswechsel), allgemeiner `StatusStore` (lokal im `localStorage` unter `maushaus:<modul>`, Sync über den Worker) und Fehlerisolation. Wirft ein Modul einen Fehler, fällt nur seine Fläche aus.
-- **Modul-Vertrag:** Jedes Modul exportiert `id`, `name`, `refreshMinutes`, `minSize`, `load(ctx)`, `render(el, data, ctx)` und optional `onTick(now, ctx)`. Das `ctx` enthält `store`, `api`, `now()` und `config`. Ein Modul kennt weder andere Module noch das Raster und greift nicht direkt auf `localStorage` oder die Worker-Adresse zu.
+- **Modul-Vertrag:** Jedes Modul exportiert `id`, `name`, `refreshMinutes`, `minSize`, `load(ctx)`, `render(el, data, ctx)` und optional `onTick(now, ctx)` und `istRuhig(data, ctx)`. Das `ctx` enthält `store`, `api`, `now()` und `config`. Ein Modul kennt weder andere Module noch das Raster und greift nicht direkt auf `localStorage` oder die Worker-Adresse zu.
 - **Rahmen:** Ab 800 Pixel Breite rahmt der Kern jede Modulfläche. Überschriften sitzen auf der Rahmenlinie (`--rahmen-innen`), nicht in einer eigenen Zeile (Raster-Abschnitt im Dokument).
 - **Größen:** Der Kern setzt an jede Modulfläche die CSS-Variable `--u` (1 % der Flächenbreite). Module geben Größen als `calc(var(--u) * N)` an, nicht in `vw` oder festen Pixeln.
 - **Vertrag klein halten:** Er wird am Müll-Modul geschnitten und erst erweitert, wenn ein zweites Modul etwas braucht. Keine Module oder Abstraktionen auf Vorrat.
@@ -76,6 +77,10 @@ Jede Kachel hat genau einen von sechs Zuständen:
 ## Modul Wetter
 
 Maßgeblich ist der Abschnitt „Modul Wetter“ im Architekturdokument: Open-Meteo über `GET /api/proxy/wetter` (Secret `SRC_WETTER`, Koordinaten nie ins Repository), drei Tagesabschnitte, nur Werte ohne Kleidungstipp, ab 20 Uhr der Folgetag, eigene Icons, Hinweise „Blitzeis“ und „Glätte möglich“.
+
+## Modul Fotos
+
+Maßgeblich ist der Abschnitt „Modul Fotos“ im Architekturdokument: Overlay über dem Müll (`ueber: 'muell'`), sichtbar nur bei ruhigem Müll, Antippen blendet es 20 Sekunden aus, nicht auf dem Handy. Private Fotos nie ins Repository.
 
 ## Worker und Synchronisierung
 

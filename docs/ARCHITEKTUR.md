@@ -4,7 +4,7 @@ Basisdokument für die Umsetzung mit Claude Code. Stand: 3. Dezember 2026.
 
 ## Plattform und Module (Maushaus Dashboard)
 
-Das Dashboard besteht aus einem schlanken Kern und Modulen, die jeweils eine Anzeige kapseln. Die Müllanzeige ist das erste Modul, das Wetter das zweite. Weitere Module sind absehbar, aber noch nicht gebaut: Smart Home und Sensorwerte, Uhr oder Fotos.
+Das Dashboard besteht aus einem schlanken Kern und Modulen, die jeweils eine Anzeige kapseln. Die Müllanzeige ist das erste Modul, das Wetter das zweite, Fotos (vorerst ein Platzhalterbild) das dritte. Weitere Module sind absehbar, aber noch nicht gebaut: Smart Home und Sensorwerte oder eine Uhr.
 
 ### Entscheidungen
 
@@ -15,7 +15,7 @@ Das Dashboard besteht aus einem schlanken Kern und Modulen, die jeweils eine Anz
 | Bildschirm | Raster: mehrere Module sind gleichzeitig sichtbar |
 | Auslieferung | Zuerst ohne Build: ES-Module direkt von GitHub Pages. Der Gerätetest aus Abschnitt 13 hat in Fully Kiosk 1.59.2 bestanden, vorerst ist kein Build nötig. Zeigt sich später ein Problem auf dem Gerät, kommt ein Build dazu (esbuild, Ziel ES2017). |
 | Backend | Ein gemeinsamer Cloudflare Worker für alle Module (Abschnitt 14) |
-| Absehbare Module | Müll (erstes), Wetter, Smart Home und Sensorwerte, Uhr oder Fotos |
+| Absehbare Module | Müll (erstes), Wetter, Fotos, Smart Home und Sensorwerte, Uhr |
 
 ### Repository
 
@@ -26,6 +26,7 @@ maushaus-dashboard/
     main.js               Start, Raster, Zeitgeber
     layout.js             Raster und Kopfzeile
     store.js              StatusStore: lokaler Speicher, optionaler Sync-Hook
+    overlay.js            Overlay: Antippen und Pause
     sync.js               Verbindung zum Worker: ausstehende Änderungen, Abruf
     abgleich.js           Konfliktregel und Zusammenführen (reine Funktionen)
     token.js              Token pro Gerät aus dem Link übernehmen
@@ -45,7 +46,9 @@ maushaus-dashboard/
       prognose.js         Tagesabschnitte, Glätte, Cache-Prüfung, Stand-Zeile (reine Funktionen)
       wetter.css          Stil, blendet sich auf dem Handy aus
       icons/              12 SVG-Icons
-    fotos/                Modul Fotos (geplant)
+    fotos/                Modul Fotos
+      module.js           Modul-Vertrag, zeigt ein Bild
+      fotos.css           Stil
       icons/              platzhalter.svg
   worker/
     wrangler.toml
@@ -77,10 +80,12 @@ export default {
   render(el, data, ctx) {},         // in das Element el zeichnen
   onTick(now, ctx) {},              // optional: Zeitabhängiges neu bewerten
   syncPfade: ['done/gelb'],         // optional: Pfade im StatusStore, die der Kern mit dem Worker abgleicht
+  istRuhig(data, ctx) {},           // optional: true = nichts zu melden, ein Overlay darf die Fläche decken
 };
 ```
 
 - `ctx.store` ist der `StatusStore` des Moduls, `ctx.api(pfad, optionen)` ruft den Worker mit Token auf, `ctx.now()` liefert die Zeit in Europe/Berlin (damit Tests die Zeit setzen können) und `ctx.config` die Modulkonfiguration. `ctx.sync()` ist eine reine Leseauskunft für die Stand-Zeile (`{ aktiv, letzteAm, gestartetAm, ausstehend }`). Erweiterung aus Schritt 8, freigegeben am 3. Dezember 2026: `syncPfade` am Modul und `ctx.sync()`. Nur Pfade aus `syncPfade` gehen zum Worker, alles andere (z. B. der Kalender-Cache) bleibt lokal. Eine Kalenderquelle nennt das Modul über `ctx.config.icsQuelle` (z. B. `muell-ics`) und lädt sie mit `ctx.api('/api/proxy/<quelle>')`.
+- Erweiterung für das Fotomodul, freigegeben am 4. Dezember 2026: `istRuhig` am Modul und `ueber: '<modulId>'` statt `position` im Konfigurationseintrag (Abschnitt „Modul Fotos“).
 - Ein Modul kennt weder andere Module noch das Raster. Es bekommt ein Element und zeichnet hinein.
 - Der Vertrag wird am Müll-Modul geschnitten und erst erweitert, wenn ein zweites Modul etwas braucht. Es gibt keine Module auf Vorrat.
 - `minSize` und die Zahlen im Beispiel sind ein Vorschlag, der am Prototyp zu prüfen ist.
@@ -108,7 +113,7 @@ export default {
 | Müll | Kalender als .ics-Datei | Benannte Quelle `muell-ics` (URL geheim, Abschnitt 5), Status im Worker (Abschnitt 14) |
 | Wetter | Open-Meteo (Abschnitt „Modul Wetter“) | Benannte Quelle `wetter` im Worker (die Koordinaten sind privat) |
 | Smart Home und Sensorwerte | Geräte im Heimnetz, noch offen | Ein Heimserver meldet die Werte per `PUT /api/<modul>/<pfad>` an den Worker, das Modul liest sie dort |
-| Fotos (geplant, Abschnitt „Modul Fotos“) | Zunächst ein Platzhalterbild, private Fotos noch offen | Overlay über dem Müll, vom Kern gesteuert; private Fotos nie aus dem Repository |
+| Fotos (Abschnitt „Modul Fotos“) | Zunächst ein Platzhalterbild, private Fotos noch offen | Overlay über dem Müll, vom Kern gesteuert; private Fotos nie aus dem Repository |
 | Uhr oder Ähnliches | Gerät selbst, noch offen | Reine Anzeige ohne Worker |
 
 - Smart Home: Eine HTTPS-Seite darf keine unverschlüsselten Adressen im Heimnetz abrufen (Mixed Content). Deshalb gehen die Werte über den Worker.
@@ -138,16 +143,17 @@ Entschieden am 4. Dezember 2026. Zweck: auf einen Blick wissen, wie man sich heu
 - **Einrichtung (selbst zu erledigen):** Im Ordner `worker/` `npx wrangler@3.114.17 secret put SRC_WETTER` ausführen (Wrangler ist nicht fest installiert) und die Abruf-Adresse mit den eigenen Koordinaten eingeben (nur im Terminal, nie in eine Datei im Repository).
 - **Bekanntes Risiko (ungeprüft):** Open-Meteo begrenzt Abrufe pro IP-Adresse, Worker teilen sich ihre Adressen. Treten oft Ablehnungen auf, wird über Direktabruf oder Bright Sky neu entschieden.
 
-## Modul Fotos (geplant)
+## Modul Fotos
 
-Entwurf vom 4. Dezember 2026, **noch nicht gebaut**. Zweck: Solange beim Müll nichts ansteht, zeigt seine Fläche ein Bild statt vier grauer Tonnen.
+Entschieden und gebaut am 4. Dezember 2026. Zweck: Solange beim Müll nichts ansteht, zeigt seine Fläche ein Bild statt vier grauer Tonnen.
 
-- **Vermittlung durch den Kern:** Die Module kennen sich weiterhin nicht. Müll bekommt eine optionale Funktion (Arbeitsname `istRuhig(data, ctx)`, Ergebnis `true` oder `false`). Die Konfiguration legt das Fotomodul als Overlay (eine Fläche über einer anderen) auf den Platz des Mülls (Arbeitsname `ueber: 'muell'`). Der Kern prüft nach jedem Zeichnen, ob das Bild sichtbar ist. Ein Nachrichtensystem zwischen Modulen gibt es nicht.
-- **Ruhig** ist Müll nur, wenn alle vier Kacheln `inactive` sind, alle vier einen nächsten Termin haben (kein „Keine Daten“, kein „Kalender endet“) und der Kalenderstand höchstens 24 Stunden alt ist. Im Zweifel, auch bei einem Fehler im Müll-Modul, bleibt der Müll sichtbar.
-- **Antippen** blendet das Bild kurz aus (Vorschlag 20 Sekunden, `config.pauseSekunden`), danach erscheint es wieder. Der Tipp erreicht die Kachel darunter nicht.
-- **Bild:** Zunächst nur ein neutraler Platzhalter, `modules/fotos/icons/platzhalter.svg` (Maus, „Heute kein Müll“). Eine Quelle für private Fotos kommt später. Private Fotos gehören nicht ins Repository.
-- **Vertrag:** `istRuhig` und `ueber` erweitern Modul-Vertrag und Konfiguration. Sie werden erst zusammen mit dem Modul gebaut.
-- **Noch offen:** Quelle der privaten Fotos. Annahmen, vor dem Bau zu bestätigen: Das Bild verdeckt nur die Müllfläche (das Wetter bleibt sichtbar) und erscheint nicht auf dem Handy.
+- **Vermittlung durch den Kern:** Die Module kennen sich nicht. Müll hat die optionale Funktion `istRuhig(data, ctx)`. Die Konfiguration legt das Fotomodul mit `ueber: 'muell'` als Overlay (eine Fläche über einer anderen) auf die Müllfläche. Der Kern (`app/runtime.js`) prüft nach jedem Zeichnen und zu Beginn jedes Takts, noch vor dem Laden, ob das Bild sichtbar sein darf. Ein Nachrichtensystem zwischen Modulen gibt es nicht.
+- **Ruhig** ist Müll nur, wenn alle vier Kacheln `inactive` sind, alle vier einen nächsten Termin haben (kein „Keine Daten“, kein „Kalender endet“) und der Kalenderstand höchstens 24 Stunden alt ist. Im Zweifel, auch bei einem Fehler im Müll- oder Fotomodul, bleibt der Müll sichtbar.
+- **Antippen** blendet das Bild für 20 Sekunden aus (`config.pauseSekunden`), danach erscheint es wieder (`app/overlay.js`). Der Tipp erreicht die Kachel darunter nicht.
+- **Verdeckt** wird nur die Müllfläche innerhalb des Rahmens, samt Stand-Zeile. Auch Hinweise zur Synchronisierung sind dann erst nach einem Tipp zu sehen. Das Wetter bleibt sichtbar. Auf dem Handy (unter 800 Pixel Breite) zeigt der Kern keine Overlays.
+- **Bild:** Vorerst nur der Platzhalter `modules/fotos/icons/platzhalter.svg` (Maus, „Heute kein Müll“). Eine Quelle für private Fotos kommt später. Private Fotos gehören nicht ins Repository.
+- **Vorschau** mit erfundenen Terminen: `tools/vorschau-fotos.html`.
+- **Noch offen:** Quelle der privaten Fotos und der Test auf dem Tablet.
 
 ### Abnahmekriterien für den Kern
 

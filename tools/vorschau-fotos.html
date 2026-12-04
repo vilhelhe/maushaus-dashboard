@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Vorschau: Maus-Overlay über dem Müll mit erfundenen Terminen und gefälschter Uhr
+       (nur zum Prüfen, nicht Teil der App). Start im Projektordner: python3 -m http.server 8000,
+       dann /tools/vorschau-fotos.html. Gespeichert wird nichts. -->
+  <base href="../">
+  <title>Vorschau Fotos-Overlay</title>
+  <link rel="stylesheet" href="app/style.css">
+  <link rel="stylesheet" href="modules/muell/muell.css">
+  <link rel="stylesheet" href="modules/fotos/fotos.css">
+  <style>
+    #steuer { position: fixed; z-index: 5; right: 20vw; top: 8px; display: flex; gap: 6px; }
+    #steuer button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="steuer">
+    <button type="button" data-tag="1">Ruhig (1.12.)</button>
+    <button type="button" data-tag="9">Vortag (9.12.)</button>
+  </div>
+  <div id="app"></div>
+
+  <script src="vendor/ical-1.5.0.min.js"></script>
+  <script type="module">
+    import muell from './modules/muell/module.js';
+    import fotos from './modules/fotos/module.js';
+    import { baueLayout, zeigeFehler } from './app/layout.js';
+    import { erzeugeLaufzeit } from './app/runtime.js';
+    import { erzeugeStore } from './app/store.js';
+
+    var tag = 1;
+    function now() { return new Date(Date.UTC(2026, 11, tag, 9, 0)); }
+
+    // Erfundener Kalender: alle vier Tonnen ab dem 10. Dezember
+    function holeIcs() {
+      var z = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Vorschau//DE'];
+      ['Gelber Sack', 'Hausmüll', 'Bioabfall', 'Papiermüll'].forEach(function (name, i) {
+        z.push('BEGIN:VEVENT', 'UID:v' + i, 'DTSTAMP:20260101T000000Z',
+          'DTSTART;VALUE=DATE:202612' + (10 + i), 'SUMMARY:' + name, 'END:VEVENT');
+      });
+      z.push('END:VCALENDAR', '');
+      return Promise.resolve(z.join('\r\n'));
+    }
+
+    // Speicher nur im Arbeitsspeicher, damit der echte localStorage unberührt bleibt
+    var werte = {};
+    var speicher = {
+      getItem: function (k) { return k in werte ? werte[k] : null; },
+      setItem: function (k, v) { werte[k] = String(v); },
+      removeItem: function (k) { delete werte[k]; },
+    };
+
+    var eintraege = [
+      { modul: muell, position: { spalte: 1, zeile: 1, breite: 6, hoehe: 6 }, config: { holeIcs: holeIcs, spalten: 2 } },
+      { modul: fotos, ueber: 'muell', config: { pauseSekunden: 20 } },
+    ];
+    var layout = baueLayout(document.getElementById('app'), eintraege, { spalten: 12, zeilen: 6 });
+    var laufzeit = erzeugeLaufzeit(eintraege, {
+      flaeche: layout.flaeche,
+      erzeugeStore: function (id) { return erzeugeStore(id, speicher); },
+      now: now,
+      zeigeFehler: zeigeFehler,
+      zeigeOverlay: layout.zeigeOverlay,
+    });
+    layout.aktualisiereKopf(now());
+    laufzeit.start();
+
+    document.querySelectorAll('[data-tag]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        tag = +b.getAttribute('data-tag');
+        layout.aktualisiereKopf(now());
+        laufzeit.tick();
+      });
+    });
+  </script>
+</body>
+</html>
