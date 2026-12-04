@@ -20,9 +20,9 @@ export var raster = { spalten: 12, zeilen: 6 };
 
 // Pro Modul: Position in Zellen (spalte und zeile zählen ab 1), eigene Modulkonfiguration.
 export var eintraege = [
-  // Layout-Experiment: Müll links auf der halben Breite (2 × 2 Kacheln), Wetter-Platzhalter rechts.
+  // Layout-Experiment: Müll links auf der halben Breite (2 × 2 Kacheln), Wetter rechts.
   { modul: muell, position: { spalte: 1, zeile: 1, breite: 6, hoehe: 6 }, config: { icsQuelle: 'muell-ics', spalten: 2 } },
-  { modul: wetter, position: { spalte: 7, zeile: 1, breite: 6, hoehe: 6 }, config: {} },
+  { modul: wetter, position: { spalte: 7, zeile: 1, breite: 6, hoehe: 6 }, config: { quelle: 'wetter' } },
 
   // Testmodule einschalten: Müll oben auf hoehe: 4 verkleinern, dann diese Zeilen aktivieren
   // (und die beiden Importe oben).

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Vorschau des ganzen Dashboards mit erfundenen Wetterdaten und gefälschter Uhr (nicht Teil der App).
+       Start im Projektordner: python3 -m http.server 8000, dann /tools/vorschau-wetter.html?stunde=8
+       Parameter: stunde=0..23, netz=aus -->
+  <base href="../">
+  <title>Vorschau Wetter</title>
+  <link rel="stylesheet" href="app/style.css">
+  <link rel="stylesheet" href="modules/muell/muell.css">
+  <link rel="stylesheet" href="modules/wetter/wetter.css">
+</head>
+<body>
+  <div id="app"></div>
+  <script src="vendor/ical-1.5.0.min.js"></script>
+  <script type="module">
+    import muell from './modules/muell/module.js';
+    import wetter from './modules/wetter/module.js';
+    import { eintraege, raster } from './app/config.js';
+    import { baueLayout, zeigeFehler } from './app/layout.js';
+    import { erzeugeLaufzeit } from './app/runtime.js';
+    import { erzeugeStore } from './app/store.js';
+
+    var q = new URLSearchParams(location.search);
+    var stunde = q.has('stunde') ? +q.get('stunde') : 8;
+    var jetzt = new Date(2026, 11, 4, stunde, 30); // Gerätezeit des Rechners (Europe/Berlin)
+
+    // Erfundene Werte: früh Blitzeis, mittags wolkig, abends Glätte möglich.
+    function wetterDaten() {
+      var h = { time: [], temperature_2m: [], apparent_temperature: [], precipitation_probability: [],
+        precipitation: [], weather_code: [], is_day: [] };
+      ['2026-12-04', '2026-12-05'].forEach(function (datum, tag) {
+        for (var s = 0; s < 24; s++) {
+          var temp = s < 11 ? -1 : s < 16 ? 4 : 0;
+          h.time.push(datum + 'T' + (s < 10 ? '0' : '') + s + ':00');
+          h.temperature_2m.push(temp + tag);
+          h.apparent_temperature.push(temp - 4 + tag);
+          h.precipitation_probability.push(s < 11 ? 70 : s < 16 ? 10 : 45);
+          h.precipitation.push(s < 9 ? 0.3 : 0);
+          h.weather_code.push(s === 7 ? 66 : s < 11 ? 3 : s < 16 ? 2 : s === 19 ? 71 : 3);
+          h.is_day.push(s >= 8 && s < 16 ? 1 : 0);
+        }
+      });
+      return { hourly: h };
+    }
+    function netz(wert) {
+      return q.get('netz') === 'aus' ? Promise.reject(new Error('Netz aus')) : Promise.resolve(wert);
+    }
+    var configs = {
+      muell: { spalten: 2, holeIcs: function () {
+        return netz().then(function () { return fetch('test/fixtures/muell.ics'); }).then(function (r) { return r.text(); });
+      } },
+      wetter: { holeWetter: function () { return netz(wetterDaten()); } },
+    };
+    var liste = eintraege.map(function (e) {
+      return { modul: e.modul, position: e.position, config: configs[e.modul.id] };
+    });
+    var layout = baueLayout(document.getElementById('app'), liste, raster);
+    layout.aktualisiereKopf(jetzt);
+    erzeugeLaufzeit(liste, {
+      flaeche: layout.flaeche,
+      // Ohne Speicher (nur im Arbeitsspeicher), damit die echten Daten unberührt bleiben.
+      erzeugeStore: function (id) { return erzeugeStore(id, null); },
+      now: function () { return jetzt; },
+      zeigeFehler: zeigeFehler,
+    }).start();
+  </script>
+</body>
+</html>

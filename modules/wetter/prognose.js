@@ -2,7 +2,7 @@
 // kein DOM, kein Netz, keine Uhr. Datum und Stunde sind Gerätezeit (Europe/Berlin) und
 // kommen als Text bzw. Zahl herein, es wird nie nach UTC umgerechnet.
 
-import { MORGEN_AB, ABSCHNITTE } from './config.js';
+import { MORGEN_AB, ABSCHNITTE, STAND_ALT_STUNDEN, ZEITZONE } from './config.js';
 
 // Rangfolge für "auffälligstes Wetter": je weiter hinten, desto wichtiger.
 var RANG = ['klar', 'wolkig', 'bedeckt', 'nebel', 'niesel', 'regen-leicht', 'regen', 'regen-stark',
@@ -129,4 +129,45 @@ export function prognose(stunden, jetzt) {
       return abschnitt(def, teil, !istMorgen && jetzt.stunde > def.bis);
     }),
   };
+}
+
+// Date -> { datum: "JJJJ-MM-TT", stunde, minute } in Europe/Berlin, unabhängig von der
+// Zeitzone des Geräts. Bewusst eine eigene Funktion: Module kennen einander nicht.
+export function berlinZeit(date) {
+  var text = new Intl.DateTimeFormat('en-US', {
+    timeZone: ZEITZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).format(date);
+  var m = /(\d+)\/(\d+)\/(\d+),?\s+(\d+):(\d+)/.exec(text);
+  if (!m) throw new Error('Unerwartetes Datumsformat: ' + text);
+  function zwei(n) { return n < 10 ? '0' + n : String(n); }
+  // Manche Engines schreiben Mitternacht als 24.
+  return { datum: m[3] + '-' + zwei(+m[1]) + '-' + zwei(+m[2]), stunde: (+m[4]) % 24, minute: m[5] };
+}
+
+// Cache aus dem Store prüfen: { stunden, geladenAm } oder null. Lieber "Keine Daten"
+// als eine Anzeige aus kaputten Daten.
+export function pruefeCache(roh) {
+  if (!roh || typeof roh.geladenAm !== 'string' || isNaN(new Date(roh.geladenAm).getTime())) return null;
+  if (!Array.isArray(roh.stunden) || !roh.stunden.length) return null;
+  var gut = roh.stunden.every(function (s) {
+    return !!s && typeof s.datum === 'string' && typeof s.stunde === 'number' && typeof s.tag === 'boolean' &&
+      ['temp', 'gefuehlt', 'regen', 'niederschlag', 'code'].every(function (f) {
+        return s[f] === null || typeof s[f] === 'number';
+      });
+  });
+  return gut ? { stunden: roh.stunden, geladenAm: roh.geladenAm } : null;
+}
+
+// Stand-Zeile mit der vorgeschriebenen Quellenangabe (CC BY 4.0).
+// art: 'frisch', 'alt' (über STAND_ALT_STUNDEN) oder 'fehler' (nichts anzuzeigen).
+export function standZeile(geladenAm, jetzt, hatPrognose) {
+  var quelle = ' · Open-Meteo.com';
+  if (!geladenAm || !hatPrognose) return { text: 'Keine Wetterdaten' + quelle, art: 'fehler' };
+  var d = new Date(geladenAm);
+  var z = berlinZeit(d);
+  var wann = z.datum === berlinZeit(jetzt).datum ? 'heute' : z.datum.slice(8) + '.' + z.datum.slice(5, 7) + '.';
+  var uhr = (z.stunde < 10 ? '0' : '') + z.stunde + ':' + z.minute;
+  var alt = jetzt.getTime() - d.getTime() > STAND_ALT_STUNDEN * 3600000;
+  return { text: 'Stand: ' + wann + ' ' + uhr + quelle, art: alt ? 'alt' : 'frisch' };
 }
