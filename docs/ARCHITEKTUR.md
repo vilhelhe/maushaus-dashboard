@@ -45,6 +45,8 @@ maushaus-dashboard/
       prognose.js         Tagesabschnitte, Glätte, Cache-Prüfung, Stand-Zeile (reine Funktionen)
       wetter.css          Stil, blendet sich auf dem Handy aus
       icons/              12 SVG-Icons
+    fotos/                Modul Fotos (geplant)
+      icons/              platzhalter.svg
   worker/
     wrangler.toml
     src/index.js          Routen, Token, CORS
@@ -106,7 +108,8 @@ export default {
 | Müll | Kalender als .ics-Datei | Benannte Quelle `muell-ics` (URL geheim, Abschnitt 5), Status im Worker (Abschnitt 14) |
 | Wetter | Open-Meteo (Abschnitt „Modul Wetter“) | Benannte Quelle `wetter` im Worker (die Koordinaten sind privat) |
 | Smart Home und Sensorwerte | Geräte im Heimnetz, noch offen | Ein Heimserver meldet die Werte per `PUT /api/<modul>/<pfad>` an den Worker, das Modul liest sie dort |
-| Uhr, Fotos oder Ähnliches | Gerät selbst oder Bilddateien, noch offen | Reine Anzeige ohne Worker, Fotos aus dem Repository oder einem externen Speicher |
+| Fotos (geplant, Abschnitt „Modul Fotos“) | Zunächst ein Platzhalterbild, private Fotos noch offen | Overlay über dem Müll, vom Kern gesteuert; private Fotos nie aus dem Repository |
+| Uhr oder Ähnliches | Gerät selbst, noch offen | Reine Anzeige ohne Worker |
 
 - Smart Home: Eine HTTPS-Seite darf keine unverschlüsselten Adressen im Heimnetz abrufen (Mixed Content). Deshalb gehen die Werte über den Worker.
 - Der KV-Speicher erlaubt im Gratis-Tarif nur 1.000 Schreibzugriffe pro Tag. Ein Wert pro Minute wäre allein schon zu viel, Sensorwerte müssen also seltener oder gebündelt geschrieben werden.
@@ -134,6 +137,17 @@ Entschieden am 4. Dezember 2026. Zweck: auf einen Blick wissen, wie man sich heu
 - **Umsetzung:** `modules/wetter/` mit `ctx.config.quelle: 'wetter'`, Cache im Store unter `prognose` (wird nicht synchronisiert). Das Modul lädt stündlich und zeichnet jede Minute neu. Die Stand-Zeile wird nach 3 Stunden ohne Laden auffällig. Vorschau mit erfundenen Daten: `tools/vorschau-wetter.html`. Auf dem Tablet mit echten Daten geprüft (Rückmeldung des Nutzers am 4. Dezember 2026), Glätte-Hinweise dort noch nicht beobachtet.
 - **Einrichtung (selbst zu erledigen):** Im Ordner `worker/` `npx wrangler@3.114.17 secret put SRC_WETTER` ausführen (Wrangler ist nicht fest installiert) und die Abruf-Adresse mit den eigenen Koordinaten eingeben (nur im Terminal, nie in eine Datei im Repository).
 - **Bekanntes Risiko (ungeprüft):** Open-Meteo begrenzt Abrufe pro IP-Adresse, Worker teilen sich ihre Adressen. Treten oft Ablehnungen auf, wird über Direktabruf oder Bright Sky neu entschieden.
+
+## Modul Fotos (geplant)
+
+Entwurf vom 4. Dezember 2026, **noch nicht gebaut**. Zweck: Solange beim Müll nichts ansteht, zeigt seine Fläche ein Bild statt vier grauer Tonnen.
+
+- **Vermittlung durch den Kern:** Die Module kennen sich weiterhin nicht. Müll bekommt eine optionale Funktion (Arbeitsname `istRuhig(data, ctx)`, Ergebnis `true` oder `false`). Die Konfiguration legt das Fotomodul als Overlay (eine Fläche über einer anderen) auf den Platz des Mülls (Arbeitsname `ueber: 'muell'`). Der Kern prüft nach jedem Zeichnen, ob das Bild sichtbar ist. Ein Nachrichtensystem zwischen Modulen gibt es nicht.
+- **Ruhig** ist Müll nur, wenn alle vier Kacheln `inactive` sind, alle vier einen nächsten Termin haben (kein „Keine Daten“, kein „Kalender endet“) und der Kalenderstand höchstens 24 Stunden alt ist. Im Zweifel, auch bei einem Fehler im Müll-Modul, bleibt der Müll sichtbar.
+- **Antippen** blendet das Bild kurz aus (Vorschlag 20 Sekunden, `config.pauseSekunden`), danach erscheint es wieder. Der Tipp erreicht die Kachel darunter nicht.
+- **Bild:** Zunächst nur ein neutraler Platzhalter, `modules/fotos/icons/platzhalter.svg` (Maus, „Heute kein Müll“). Eine Quelle für private Fotos kommt später. Private Fotos gehören nicht ins Repository.
+- **Vertrag:** `istRuhig` und `ueber` erweitern Modul-Vertrag und Konfiguration. Sie werden erst zusammen mit dem Modul gebaut.
+- **Noch offen:** Quelle der privaten Fotos. Annahmen, vor dem Bau zu bestätigen: Das Bild verdeckt nur die Müllfläche (das Wetter bleibt sichtbar) und erscheint nicht auf dem Handy.
 
 ### Abnahmekriterien für den Kern
 
