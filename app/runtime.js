@@ -18,6 +18,11 @@ export function tagesschluessel(datum) {
 //   syncStatus()            -> optional: { aktiv, letzteAm, ausstehend } (ctx.sync)
 //   now()                   -> aktuelle Zeit
 //   zeigeFehler(el, modul, letzterStand) -> ruhige Fehlermeldung in die Fläche
+//   zeigeOverlay(eintrag, ruhig) -> optional: Overlay (Eintrag mit "ueber") ein- oder ausblenden
+//
+// Overlays: Ein Eintrag mit ueber: '<modulId>' liegt über der Fläche dieses Moduls. Er darf nur
+// sichtbar sein, wenn das Zielmodul istRuhig(daten, ctx) mit true beantwortet und beide Module
+// fehlerfrei sind. Die Module wissen nichts voneinander.
 export function erzeugeLaufzeit(eintraege, abhaengigkeiten) {
   var dep = abhaengigkeiten;
   var letzterTag = null;
@@ -25,7 +30,9 @@ export function erzeugeLaufzeit(eintraege, abhaengigkeiten) {
   var zustaende = eintraege.map(function (eintrag) {
     var modul = eintrag.modul;
     return {
+      eintrag: eintrag,
       modul: modul,
+      fehlerhaft: false,
       el: dep.flaeche(eintrag),
       ctx: {
         store: dep.erzeugeStore(modul.id, modul),
@@ -46,17 +53,49 @@ export function erzeugeLaufzeit(eintraege, abhaengigkeiten) {
   function fehler(z, wo, e) {
     // Details nur in die Konsole, auf der Fläche steht nur eine ruhige Meldung.
     console.error('Modul "' + z.modul.id + '" (' + wo + ') fehlgeschlagen:', e);
+    z.fehlerhaft = true;
     try {
       dep.zeigeFehler(z.el, z.modul, z.letzterStand);
     } catch (e2) {
       console.error('Fehleranzeige für "' + z.modul.id + '" fehlgeschlagen:', e2);
     }
+    pruefeOverlays();
+  }
+
+  // Meldet das Zielmodul eines Overlays gerade "nichts zu tun"? Im Zweifel nein.
+  function istZielRuhig(id) {
+    return zustaende.some(function (t) {
+      if (t.modul.id !== id || !t.hatDaten || t.fehlerhaft) return false;
+      if (typeof t.modul.istRuhig !== 'function') return false;
+      try {
+        return t.modul.istRuhig(t.daten, t.ctx) === true;
+      } catch (e) {
+        // Das Zielmodul bleibt sichtbar, nur das Overlay entfällt.
+        console.error('Modul "' + id + '" (istRuhig) fehlgeschlagen:', e);
+        return false;
+      }
+    });
+  }
+
+  function pruefeOverlays() {
+    if (!dep.zeigeOverlay) return;
+    zustaende.forEach(function (o) {
+      var ziel = o.eintrag.ueber;
+      if (!ziel) return;
+      try {
+        dep.zeigeOverlay(o.eintrag, o.hatDaten && !o.fehlerhaft && istZielRuhig(ziel));
+      } catch (e) {
+        console.error('Overlay "' + o.modul.id + '" fehlgeschlagen:', e);
+      }
+    });
   }
 
   function zeichne(z) {
     try {
       z.modul.render(z.el, z.daten, z.ctx);
       z.letzterStand = dep.now();
+      z.fehlerhaft = false;
+      pruefeOverlays();
     } catch (e) {
       fehler(z, 'render', e);
     }
@@ -117,6 +156,9 @@ export function erzeugeLaufzeit(eintraege, abhaengigkeiten) {
       var tag = tagesschluessel(jetzt);
       var tageswechsel = tag !== letzterTag;
       letzterTag = tag;
+      // Sofort prüfen, noch vor dem Laden: Nach Mitternacht oder dem Aufwachen darf das Overlay
+      // nicht stehen bleiben, bis ein (vielleicht hängender) Abruf fertig ist.
+      pruefeOverlays();
       return Promise.all(
         zustaende.map(function (z) {
           if (tageswechsel || faellig(z, jetzt)) return ladeUndZeichne(z);
