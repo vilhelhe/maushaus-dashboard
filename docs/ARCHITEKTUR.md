@@ -113,7 +113,7 @@ export default {
 Entschieden am 4. Dezember 2026. Zweck: auf einen Blick wissen, wie man sich heute anziehen muss. Das Modul zeigt nur Werte, es gibt keine Kleidungsempfehlung.
 
 - **Quelle:** [Open-Meteo](https://open-meteo.com/), kostenlos für nicht-kommerzielle Nutzung, ohne Schlüssel. Daten unter CC BY 4.0, die Stand-Zeile nennt „Open-Meteo.com“. Keine fertigen Widgets (fremdes Layout, fremdes Skript neben dem Sync-Token).
-- **Abruf:** Immer über `GET /api/proxy/wetter`. Die komplette Abruf-Adresse mit den Koordinaten liegt als Worker-Secret `SRC_WETTER` und steht nie im Repository. Ohne Token gibt es kein Wetter. Form der Adresse: `https://api.open-meteo.com/v1/forecast?latitude=<Breite>&longitude=<Länge>&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,is_day&timezone=Europe%2FBerlin&forecast_days=2`
+- **Abruf:** Immer über `GET /api/proxy/wetter`. Die komplette Abruf-Adresse mit den Koordinaten liegt als Worker-Secret `SRC_WETTER` und steht nie im Repository. Ohne Token gibt es kein Wetter. Form der Adresse: `https://api.open-meteo.com/v1/forecast?latitude=<Breite>&longitude=<Länge>&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,is_day&timezone=Europe%2FBerlin&forecast_days=2`
 - **Tagesabschnitte:** Morgens (6 bis 10 Uhr), Mittags (11 bis 15 Uhr), Abends (17 bis 21 Uhr), jeweils die Stundenwerte einschließlich der genannten Stunden.
 
 | Wert | Morgens und Abends | Mittags |
@@ -124,6 +124,7 @@ Entschieden am 4. Dezember 2026. Zweck: auf einen Blick wissen, wie man sich heu
 | Icon | auffälligstes Wetter im Abschnitt | ebenso |
 
 - **Icons:** Zwölf eigene SVGs im Stil der Tonnen: `sonne`, `mond`, `wolkig`, `wolkig-nacht`, `bedeckt`, `nebel`, `niesel`, `regen-leicht`, `regen`, `regen-stark`, `schnee`, `gewitter`. Rangfolge für „auffälligstes Wetter“: Gewitter, Schnee, starker Regen, Regen, leichter Regen, Niesel, Nebel, bedeckt, wolkig, klar. Mond-Varianten gelten, wenn die Stunde in der Nacht liegt (`is_day`). Zuordnung der WMO-Codes: Niesel 51 bis 57, leichter Regen 61 und 80, Regen 63, 66 und 81, starker Regen 65, 67 und 82. Das Icon folgt immer dem Code, auch wenn das Regenrisiko 0 % beträgt (es bezieht sich auf mindestens 0,1 mm je Stunde).
+- **Glätte-Hinweis:** Ein zusätzliches Element (Warndreieck mit Wort) unter dem betroffenen Tagesabschnitt, kein eigenes Icon. **„Blitzeis“** (rot, #DC2626) bei gefrierendem Niesel oder Regen (Codes 56, 57, 66, 67), direkt aus der Vorhersage. **„Glätte möglich“** (gelb, #F59E0B) nach eigener Faustregel: Schnee (71 bis 77, 85, 86), Reifnebel (48) oder Niederschlag bei höchstens 0 °C. Blitzeis geht vor. Grenzen: Überfrierende Nässe und Stunden außerhalb der Abschnitte werden nicht erkannt, kein Hinweis heißt also nicht, dass es nicht glatt ist. Amtliche DWD-Warnungen werden erst erwogen, wenn die Faustregel oft danebenliegt.
 - **Zeitraum:** Bis 20 Uhr der heutige Tag, ab 20 Uhr der Folgetag, deutlich mit „Morgen“ beschriftet. Vergangene Abschnitte des heutigen Tages werden abgedunkelt.
 - **Fehlerfälle:** Ohne Netz gilt der Cache, aber nur, wenn er den angezeigten Tag enthält, sonst „Keine Daten“. Fehlende Einzelwerte werden als Strich gezeigt, nie als 0.
 - **Handy:** Das Modul bleibt dort ausgeblendet.

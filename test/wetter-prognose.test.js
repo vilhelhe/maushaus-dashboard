@@ -1,19 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leseStunden, wetterArt, folgetag, prognose } from '../modules/wetter/prognose.js';
+import { leseStunden, wetterArt, glaette, folgetag, prognose } from '../modules/wetter/prognose.js';
 
 // Ein Tag mit 24 Stunden: Temperatur = Stunde, gefühlt = Stunde - 2, Regen = Stunde.
 function antwort(daten, aendern) {
   var h = { time: [], temperature_2m: [], apparent_temperature: [], precipitation_probability: [],
-    weather_code: [], is_day: [] };
+    precipitation: [], weather_code: [], is_day: [] };
   daten.forEach(function (datum) {
     for (var s = 0; s < 24; s++) {
-      var w = { temp: s, gefuehlt: s - 2, regen: s, code: 0, tag: s >= 8 && s < 17 ? 1 : 0 };
+      var w = { temp: s, gefuehlt: s - 2, regen: s, mm: 0, code: 0, tag: s >= 8 && s < 17 ? 1 : 0 };
       if (aendern) aendern(w, s, datum);
       h.time.push(datum + 'T' + (s < 10 ? '0' : '') + s + ':00');
       h.temperature_2m.push(w.temp);
       h.apparent_temperature.push(w.gefuehlt);
       h.precipitation_probability.push(w.regen);
+      h.precipitation.push(w.mm);
       h.weather_code.push(w.code);
       h.is_day.push(w.tag);
     }
@@ -29,7 +30,7 @@ function p(datum, stunde, stunden) {
 
 test('leseStunden: keine Koordinaten, unerwartete Antwort wirft', function () {
   assert.deepEqual(Object.keys(STUNDEN[0]).sort(),
-    ['code', 'datum', 'gefuehlt', 'regen', 'stunde', 'tag', 'temp']);
+    ['code', 'datum', 'gefuehlt', 'niederschlag', 'regen', 'stunde', 'tag', 'temp']);
   assert.throws(function () { leseStunden({ error: true }); });
 });
 
@@ -99,4 +100,26 @@ test('auffälligstes Wetter gewinnt; nachts Mond', function () {
   assert.equal(a[1].symbol, 'sonne');
   assert.equal(a[2].symbol, 'wolkig-nacht');
   assert.equal(p('2026-12-31', 5).abschnitte[2].symbol, 'mond');
+});
+
+test('Glätte: Blitzeis nach Code, Faustregel bei Schnee, Reifnebel und Nässe bis 0 Grad', function () {
+  function g(code, temp, mm) { return glaette({ code: code, temp: temp, niederschlag: mm }); }
+  [56, 57, 66, 67].forEach(function (c) { assert.equal(g(c, 1, 0), 'blitzeis'); });
+  [71, 77, 85, 86, 48].forEach(function (c) { assert.equal(g(c, 2, 0), 'glaette'); });
+  assert.equal(g(61, 0, 0.2), 'glaette');
+  assert.equal(g(61, 0.1, 0.2), null);
+  assert.equal(g(3, -5, 0), null);
+  assert.equal(g(61, null, 0.2), null);
+  assert.equal(g(null, null, null), null);
+});
+
+test('Glätte-Hinweis je Abschnitt, Blitzeis geht vor', function () {
+  var s = leseStunden(antwort(['2026-12-31'], function (w, stunde) {
+    if (stunde === 7) w.code = 66;
+    if (stunde === 8) w.code = 71;
+    if (stunde === 18) w.code = 48;
+    if (stunde === 16) w.code = 66; // zwischen den Abschnitten
+  }));
+  assert.deepEqual(p('2026-12-31', 5, s).abschnitte.map(function (x) { return x.hinweis; }),
+    ['blitzeis', null, 'glaette']);
 });

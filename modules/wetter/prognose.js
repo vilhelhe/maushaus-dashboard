@@ -12,7 +12,7 @@ function zahl(v) {
   return typeof v === 'number' && isFinite(v) ? v : null;
 }
 
-// Antwort von Open-Meteo -> Liste { datum, stunde, temp, gefuehlt, regen, code, tag }.
+// Antwort von Open-Meteo -> Liste { datum, stunde, temp, gefuehlt, regen, niederschlag, code, tag }.
 // Nur diese Felder werden gespeichert, die Koordinaten der Antwort bleiben außen vor.
 export function leseStunden(antwort) {
   var h = antwort && antwort.hourly;
@@ -29,6 +29,7 @@ export function leseStunden(antwort) {
       temp: wert('temperature_2m', i),
       gefuehlt: wert('apparent_temperature', i),
       regen: wert('precipitation_probability', i),
+      niederschlag: wert('precipitation', i),
       code: wert('weather_code', i),
       tag: wert('is_day', i) !== 0,
     };
@@ -48,6 +49,17 @@ export function wetterArt(code) {
   if (code === 65 || code === 67 || code === 82) return 'regen-stark';
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'schnee';
   if (code >= 95 && code <= 99) return 'gewitter';
+  return null;
+}
+
+// Glätte-Hinweis für eine Stunde: 'blitzeis' (gefrierender Niesel oder Regen laut Vorhersage),
+// 'glaette' (eigene Faustregel: Schnee, Reifnebel oder Niederschlag bei höchstens 0 °C) oder null.
+// null heißt nicht, dass es sicher nicht glatt ist (z. B. überfrierende Nässe).
+export function glaette(s) {
+  var code = s.code;
+  if (code === 56 || code === 57 || code === 66 || code === 67) return 'blitzeis';
+  if (wetterArt(code) === 'schnee' || code === 48) return 'glaette';
+  if (s.niederschlag > 0 && s.temp !== null && s.temp <= 0) return 'glaette';
   return null;
 }
 
@@ -73,12 +85,15 @@ function abschnitt(def, stunden, vergangen) {
   var extrem = null; // Stunde mit der maßgeblichen gefühlten Temperatur
   var regen = null;
   var auffaellig = null; // { rang, art, tag }
+  var hinweis = null; // 'blitzeis' geht vor 'glaette'
   stunden.forEach(function (s) {
     if (s.gefuehlt !== null && (extrem === null ||
         (def.extrem === 'min' ? s.gefuehlt < extrem.gefuehlt : s.gefuehlt > extrem.gefuehlt))) {
       extrem = s;
     }
     if (s.regen !== null && (regen === null || s.regen > regen)) regen = s.regen;
+    var glatt = glaette(s);
+    if (glatt === 'blitzeis' || (glatt && !hinweis)) hinweis = glatt;
     var art = wetterArt(s.code);
     var rang = RANG.indexOf(art);
     if (art !== null && (auffaellig === null || rang > auffaellig.rang)) {
@@ -93,6 +108,7 @@ function abschnitt(def, stunden, vergangen) {
     temp: extrem ? grad(extrem.temp) : null,
     regen: regen,
     symbol: auffaellig ? symbol(auffaellig.art, auffaellig.tag) : null,
+    hinweis: hinweis,
   };
 }
 
