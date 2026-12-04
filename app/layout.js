@@ -1,3 +1,5 @@
+import { erzeugeOverlay } from './overlay.js';
+
 // Seitengerüst: Kopfzeile (Wochentag, Datum, Uhrzeit) und Raster der Modulflächen.
 // Der Kern setzt an jede Modulfläche die CSS-Variable --u (1 % der Flächenbreite).
 // Module geben Größen als calc(var(--u) * N) an und wissen nichts vom Raster.
@@ -68,8 +70,12 @@ export function baueLayout(wurzel, eintraege, raster) {
 
   var flaechen = [];
 
+  var overlays = [];
+  var win = doc.defaultView;
+
   // Pro Eintrag: äußere Fläche (Position im Raster, --u) und das Element, das das Modul bekommt.
-  eintraege.forEach(function (eintrag) {
+  // Einträge mit "ueber" bekommen keine eigene Fläche, sie folgen weiter unten.
+  eintraege.filter(function (e) { return !e.ueber; }).forEach(function (eintrag) {
     var p = eintrag.position;
     var flaeche = baue(doc, 'div', 'flaeche');
     flaeche.style.gridColumn = p.spalte + ' / span ' + p.breite;
@@ -79,6 +85,29 @@ export function baueLayout(wurzel, eintraege, raster) {
     flaeche.appendChild(inhalt);
     rasterEl.appendChild(flaeche);
     flaechen.push({ eintrag: eintrag, flaeche: flaeche, inhalt: inhalt });
+  });
+
+  // Overlays liegen in der Fläche ihres Zielmoduls (erben dessen --u) und starten ausgeblendet.
+  // Gibt es das Ziel nicht, wird das Element nie eingehängt und bleibt damit unsichtbar.
+  eintraege.filter(function (e) { return !!e.ueber; }).forEach(function (eintrag) {
+    var huelle = baue(doc, 'div', 'overlay');
+    huelle.setAttribute('data-modul', eintrag.modul.id);
+    huelle.setAttribute('role', 'button');
+    var inhalt = baue(doc, 'div', 'modul');
+    huelle.appendChild(inhalt);
+    flaechen.forEach(function (f) {
+      if (f.eintrag.modul.id === eintrag.ueber) f.flaeche.appendChild(huelle);
+    });
+    var steuerung = erzeugeOverlay(
+      function (sichtbar) { huelle.className = sichtbar ? 'overlay sichtbar' : 'overlay'; },
+      {
+        setTimeout: function (fn, ms) { return win.setTimeout(fn, ms); },
+        clearTimeout: function (id) { win.clearTimeout(id); },
+      },
+      eintrag.config && eintrag.config.pauseSekunden
+    );
+    huelle.addEventListener('click', function () { steuerung.tippe(); });
+    overlays.push({ eintrag: eintrag, inhalt: inhalt, steuerung: steuerung });
   });
 
   // --u = 1 % der Flächenbreite in Pixeln. Neu berechnen, wenn sich die Größe ändert.
@@ -97,10 +126,17 @@ export function baueLayout(wurzel, eintraege, raster) {
   return {
     // Das Element, in das das Modul zu diesem Eintrag zeichnet.
     flaeche: function (eintrag) {
-      for (var i = 0; i < flaechen.length; i++) {
-        if (flaechen[i].eintrag === eintrag) return flaechen[i].inhalt;
+      var alle = flaechen.concat(overlays);
+      for (var i = 0; i < alle.length; i++) {
+        if (alle[i].eintrag === eintrag) return alle[i].inhalt;
       }
       throw new Error('Keine Fläche für Modul ' + eintrag.modul.id);
+    },
+    // Vom Kern: darf das Overlay zu diesem Eintrag gerade sichtbar sein?
+    zeigeOverlay: function (eintrag, ruhig) {
+      overlays.forEach(function (o) {
+        if (o.eintrag === eintrag) o.steuerung.setzeRuhig(ruhig);
+      });
     },
     // Kopfzeile aktualisieren (nur Teile, die sich geändert haben).
     aktualisiereKopf: function (jetzt) {

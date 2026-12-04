@@ -59,6 +59,27 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   }
 }
 
+/* Overlay: ein Modul über der Fläche eines anderen (Eintrag mit "ueber"), undurchsichtig und
+   innerhalb des Rahmens. Sichtbarkeit steuert der Kern, auf dem Tablet. */
+.overlay { display: none; }
+@media (min-width: 800px) {
+  .overlay {
+    position: absolute;
+    z-index: 1;
+    top: calc(var(--rahmen-titel) + 2px);
+    right: 2px;
+    bottom: 2px;
+    left: 2px;
+    padding: var(--rahmen-innen);
+    border-radius: calc(1.4vw - 2px);
+    background: var(--bg);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .overlay.sichtbar { display: block; }
+}
+
 /* Fehlerfläche eines Moduls: ruhig, ohne Technik */
 .fehlerflaeche {
   height: 100%;

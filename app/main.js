@@ -55,6 +55,7 @@ function starte() {
     syncStatus: sync.status,
     now: now,
     zeigeFehler: zeigeFehler,
+    zeigeOverlay: layout.zeigeOverlay,
   });
 
   layout.aktualisiereKopf(now());
