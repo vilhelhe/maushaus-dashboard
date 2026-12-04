@@ -101,12 +101,33 @@ export default {
 | Modul | Datenquelle | Was die Architektur dafür braucht |
 | --- | --- | --- |
 | Müll | Kalender als .ics-Datei | Benannte Quelle `muell-ics` (URL geheim, Abschnitt 5), Status im Worker (Abschnitt 14) |
-| Wetter (Platzhalter vorhanden, ohne Daten) | Wetterdienst im Internet, noch zu wählen | Direktabruf, wenn der Dienst CORS erlaubt, sonst eine benannte Quelle im Worker |
+| Wetter (Platzhalter vorhanden, Umsetzung beschlossen) | Open-Meteo (Abschnitt „Modul Wetter“) | Benannte Quelle `wetter` im Worker (die Koordinaten sind privat) |
 | Smart Home und Sensorwerte | Geräte im Heimnetz, noch offen | Ein Heimserver meldet die Werte per `PUT /api/<modul>/<pfad>` an den Worker, das Modul liest sie dort |
 | Uhr, Fotos oder Ähnliches | Gerät selbst oder Bilddateien, noch offen | Reine Anzeige ohne Worker, Fotos aus dem Repository oder einem externen Speicher |
 
 - Smart Home: Eine HTTPS-Seite darf keine unverschlüsselten Adressen im Heimnetz abrufen (Mixed Content). Deshalb gehen die Werte über den Worker.
 - Der KV-Speicher erlaubt im Gratis-Tarif nur 1.000 Schreibzugriffe pro Tag. Ein Wert pro Minute wäre allein schon zu viel, Sensorwerte müssen also seltener oder gebündelt geschrieben werden.
+
+## Modul Wetter
+
+Entschieden am 4. Dezember 2026. Zweck: auf einen Blick wissen, wie man sich heute anziehen muss. Das Modul zeigt nur Werte, es gibt keine Kleidungsempfehlung.
+
+- **Quelle:** [Open-Meteo](https://open-meteo.com/), kostenlos für nicht-kommerzielle Nutzung, ohne Schlüssel. Daten unter CC BY 4.0, die Stand-Zeile nennt „Open-Meteo.com“. Keine fertigen Widgets (fremdes Layout, fremdes Skript neben dem Sync-Token).
+- **Abruf:** Immer über `GET /api/proxy/wetter`. Die komplette Abruf-Adresse mit den Koordinaten liegt als Worker-Secret `SRC_WETTER` und steht nie im Repository. Ohne Token gibt es kein Wetter. Form der Adresse: `https://api.open-meteo.com/v1/forecast?latitude=<Breite>&longitude=<Länge>&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,is_day&timezone=Europe%2FBerlin&forecast_days=2`
+- **Tagesabschnitte:** Morgens (6 bis 10 Uhr), Mittags (11 bis 15 Uhr), Abends (17 bis 21 Uhr), jeweils die Stundenwerte einschließlich der genannten Stunden.
+
+| Wert | Morgens und Abends | Mittags |
+| --- | --- | --- |
+| Gefühlte Temperatur (groß) | niedrigster Wert | höchster Wert |
+| Gemessene Temperatur (klein) | Wert derselben Stunde | Wert derselben Stunde |
+| Regenrisiko | höchster Wert | höchster Wert |
+| Icon | auffälligstes Wetter im Abschnitt | ebenso |
+
+- **Icons:** Neun eigene SVGs im Stil der Tonnen: `sonne`, `mond`, `wolkig`, `wolkig-nacht`, `bedeckt`, `nebel`, `regen`, `schnee`, `gewitter`. Rangfolge für „auffälligstes Wetter“: Gewitter, Schnee, Regen, Nebel, bedeckt, wolkig, klar. Mond-Varianten gelten, wenn die Stunde in der Nacht liegt (`is_day`). Nieselregen (WMO-Codes 51 bis 55) ohne mindestens 0,1 mm Niederschlag zählt als bedeckt.
+- **Zeitraum:** Bis 20 Uhr der heutige Tag, ab 20 Uhr der Folgetag, deutlich mit „Morgen“ beschriftet. Vergangene Abschnitte des heutigen Tages werden abgedunkelt.
+- **Fehlerfälle:** Ohne Netz gilt der Cache, aber nur, wenn er den angezeigten Tag enthält, sonst „Keine Daten“. Fehlende Einzelwerte werden als Strich gezeigt, nie als 0.
+- **Handy:** Das Modul bleibt dort ausgeblendet.
+- **Bekanntes Risiko (ungeprüft):** Open-Meteo begrenzt Abrufe pro IP-Adresse, Worker teilen sich ihre Adressen. Treten oft Ablehnungen auf, wird über Direktabruf oder Bright Sky neu entschieden.
 
 ### Abnahmekriterien für den Kern
 

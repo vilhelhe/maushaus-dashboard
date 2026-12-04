@@ -72,6 +72,10 @@ Jede Kachel hat genau einen von sechs Zuständen:
 - **Zuordnung (SUMMARY, ohne Leerzeichen am Rand):** `Gelber Sack` → `gelb`, `Hausmüll` → `rest`, `Bioabfall` → `bio`, `Papiermüll` → `papier`. Alle anderen Termine werden ignoriert. Der Kalender reicht nur bis 31.12.2026.
 - **Fehlerfälle:** Letzte erfolgreiche Daten im `localStorage` zwischenspeichern. Eine Stand-Zeile zeigt, wann zuletzt geladen wurde, und wird nach über 24 Stunden auffällig. Endet der Kalender, zeigt die Kachel „Kalender endet am TT.MM.“. Ohne Netz und ohne Cache zeigt sie „Keine Daten“. Es darf nie eine falsche Auskunft erscheinen.
 
+## Modul Wetter
+
+Umsetzung läuft (bis dahin zeigt die App den Platzhalter). Maßgeblich ist der Abschnitt „Modul Wetter“ im Architekturdokument: Open-Meteo über `GET /api/proxy/wetter` (Secret `SRC_WETTER`, Koordinaten nie ins Repository), drei Tagesabschnitte, nur Werte ohne Kleidungstipp, ab 20 Uhr der Folgetag, eigene Icons.
+
 ## Worker und Synchronisierung
 
 Das Abhaken von unterwegs (Handy) ist eine Muss-Anforderung.
