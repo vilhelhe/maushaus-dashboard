@@ -11,7 +11,7 @@
 import { ladeKalender } from './calendar.js';
 import { kachelZustand, berlinJetzt } from './state.js';
 import { ARTEN, STATES, ICON_ORDNER } from './config.js';
-import { istRausgestellt, neuerEintrag, istVeraltet, pruefeCache, standZeile, standMitSync } from './status.js';
+import { istRausgestellt, neuerEintrag, istVeraltet, pruefeCache, standZeile, standMitSync, istRuhig } from './status.js';
 
 // In diesen States reagiert die Kachel aufs Tippen (nur inactive nicht). Auch bei missed lässt sich
 // noch abhaken: vielleicht wurde nur vergessen, es zu markieren (done hat Vorrang, siehe state.js).
@@ -185,6 +185,11 @@ export default {
 
   render: function (el, daten, ctx) {
     zeichne(el, daten, ctx);
+  },
+
+  // Auskunft für den Kern: nichts zu melden? (Dann darf ein Overlay die Fläche überdecken.)
+  istRuhig: function (daten, ctx) {
+    return istRuhig(daten, ctx.now());
   },
 
   // Jede Minute neu zeichnen (Rückgabe nicht false), damit 12 und 20 Uhr, der Tageswechsel

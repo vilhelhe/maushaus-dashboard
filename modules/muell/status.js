@@ -4,7 +4,7 @@
 //
 // Eintrag der Markierung (Abschnitt 14): { pickup: "JJJJ-MM-TT", done: true|false, updatedAt: Millisekunden }
 
-import { tageZwischen, berlinJetzt } from './state.js';
+import { tageZwischen, berlinJetzt, kachelZustand } from './state.js';
 import { ARTEN } from './calendar.js';
 import { STAND_ALT_STUNDEN, SYNC_ALT_MINUTEN, ZEITZONE } from './config.js';
 
@@ -49,6 +49,21 @@ export function pruefeCache(roh) {
     termine[ARTEN[i]] = liste.slice();
   }
   return { termine: termine, geladenAm: roh.geladenAm };
+}
+
+// Hat der Müll gerade nichts zu melden? Nur dann darf der Kern die Fläche überdecken.
+// Wahr nur, wenn alle vier Kacheln inactive sind, alle einen nächsten Termin haben (also weder
+// "Keine Daten" noch "Kalender endet") und der Kalenderstand höchstens STAND_ALT_STUNDEN alt ist.
+// Im Zweifel false. Markierungen spielen keine Rolle: sie wirken nur heute und morgen.
+export function istRuhig(daten, jetzt) {
+  if (!daten || !daten.termine) return false;
+  var geladen = new Date(daten.geladenAm || NaN).getTime();
+  if (isNaN(geladen) || jetzt.getTime() - geladen > STAND_ALT_STUNDEN * 3600000) return false;
+  var berlin = berlinJetzt(jetzt);
+  return ARTEN.every(function (art) {
+    var z = kachelZustand(daten.termine, art, berlin, null);
+    return z.state === 'inactive' && z.besonderheit === null;
+  });
 }
 
 // Uhrzeit "HH:MM" in Berlin (die Engine liefert um Mitternacht teils "24:05").
