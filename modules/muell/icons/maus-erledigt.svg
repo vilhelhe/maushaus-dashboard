@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" role="img" aria-label="Maus mit Warnweste und Daumen hoch: Müll erledigt">
+  <title>Maus mit Warnweste und Daumen hoch: Müll erledigt</title>
+
+  <!-- weicher Lichtschein wie bei der Wetter-Sonne -->
+  <circle cx="200" cy="190" r="180" fill="#8A9097" opacity=".08"/>
+  <circle cx="200" cy="190" r="145" fill="#8A9097" opacity=".08"/>
+
+  <!-- Schatten -->
+  <ellipse cx="200" cy="354" rx="110" ry="11" fill="#000" opacity=".25"/>
+
+  <!-- Schwanz -->
+  <path d="M258 322C318 350 366 322 350 282C340 258 308 266 316 290" fill="none" stroke="#E79AA6" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- Ohren -->
+  <g fill="#B6BDC4" stroke="#7D858D" stroke-width="6">
+    <circle cx="110" cy="100" r="60"/>
+    <circle cx="290" cy="100" r="60"/>
+  </g>
+  <g fill="#F4B6C0">
+    <circle cx="110" cy="100" r="37"/>
+    <circle cx="290" cy="100" r="37"/>
+  </g>
+
+  <!-- Körper mit Bauch -->
+  <ellipse cx="200" cy="292" rx="76" ry="60" fill="#B6BDC4" stroke="#7D858D" stroke-width="6"/>
+  <ellipse cx="200" cy="304" rx="44" ry="40" fill="#E4E7EA"/>
+
+  <!-- orange Warnweste mit hellen Reflexstreifen -->
+  <path d="M140 262Q200 248 260 262L268 318Q200 346 132 318Z" fill="#F28A1B" stroke="#B85F0A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M200 252L200 338" stroke="#B85F0A" stroke-width="4"/>
+  <g fill="none" stroke="#F3F1D2" stroke-width="9" stroke-linecap="butt">
+    <path d="M136 290Q200 276 264 290"/>
+    <path d="M134 308Q200 294 266 308"/>
+  </g>
+
+  <!-- Füße -->
+  <g fill="#F4B6C0" stroke="#C97F8C" stroke-width="5">
+    <ellipse cx="160" cy="347" rx="28" ry="13"/>
+    <ellipse cx="240" cy="347" rx="28" ry="13"/>
+  </g>
+
+  <!-- Kopf -->
+  <ellipse cx="200" cy="176" rx="108" ry="94" fill="#B6BDC4" stroke="#7D858D" stroke-width="6"/>
+
+  <!-- Pfoten -->
+  <g fill="#F4B6C0" stroke="#C97F8C" stroke-width="5">
+    <ellipse cx="164" cy="300" rx="15" ry="12"/>
+  </g>
+  <!-- rechter Arm mit Daumen nach oben -->
+  <path d="M250 282Q292 280 306 252" fill="none" stroke="#7D858D" stroke-width="30" stroke-linecap="round"/>
+  <path d="M250 282Q292 280 306 252" fill="none" stroke="#B6BDC4" stroke-width="20" stroke-linecap="round"/>
+  <g fill="#F4B6C0" stroke="#C97F8C" stroke-width="5" stroke-linejoin="round">
+    <rect x="284" y="230" width="46" height="38" rx="16"/>
+    <rect x="290" y="198" width="24" height="44" rx="12"/>
+  </g>
+  <g stroke="#C97F8C" stroke-width="3" stroke-linecap="round" fill="none">
+    <path d="M304 246H325M304 254H325M304 262H323"/>
+  </g>
+
+  <!-- Augen mit Glanzpunkten -->
+  <g fill="#23282D">
+    <ellipse cx="160" cy="165" rx="14" ry="18"/>
+    <ellipse cx="240" cy="165" rx="14" ry="18"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="165" cy="158" r="6"/>
+    <circle cx="245" cy="158" r="6"/>
+    <circle cx="156" cy="173" r="2.5"/>
+    <circle cx="236" cy="173" r="2.5"/>
+  </g>
+
+  <!-- Wangen -->
+  <g fill="#F08C9E" opacity=".5">
+    <ellipse cx="130" cy="203" rx="19" ry="12"/>
+    <ellipse cx="270" cy="203" rx="19" ry="12"/>
+  </g>
+
+  <!-- Schnurrhaare -->
+  <g stroke="#ECEEEF" stroke-width="3" stroke-linecap="round" opacity=".7">
+    <path d="M126 192L62 180M126 212L62 222M274 192L338 180M274 212L338 222" fill="none"/>
+  </g>
+
+  <!-- Nase und Lächeln -->
+  <ellipse cx="200" cy="197" rx="14" ry="10" fill="#E5788B"/>
+  <path d="M172 215Q200 258 228 215Z" fill="#7A2E3B" stroke="#4A3036" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M186 232Q200 224 214 232Q200 244 186 232Z" fill="#F08C9E"/>
+
+  <!-- Unterschrift in der Textfarbe des Dashboards -->
+  <text x="200" y="416" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="38" font-weight="700" fill="#ECEEEF">Müll erledigt</text>
+</svg>
