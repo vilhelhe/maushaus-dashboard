@@ -25,14 +25,18 @@
   <ellipse cx="200" cy="292" rx="76" ry="60" fill="#B6BDC4" stroke="#7D858D" stroke-width="6"/>
   <ellipse cx="200" cy="304" rx="44" ry="40" fill="#E4E7EA"/>
 
-  <!-- orange Warnweste über dem ganzen Körper, Reflexstreifen folgen der Rundung -->
-  <ellipse cx="200" cy="292" rx="76" ry="60" fill="#F28A1B" stroke="#B85F0A" stroke-width="6"/>
+  <!-- orange Warnweste: rundum um den Körper, unten mit Saum, darunter schaut der Mausebauch hervor -->
   <clipPath id="weste-koerper"><ellipse cx="200" cy="292" rx="73" ry="57"/></clipPath>
-  <g clip-path="url(#weste-koerper)" fill="none" stroke="#F3F1D2" stroke-width="9">
-    <path d="M118 278Q200 264 282 278"/>
-    <path d="M118 308Q200 294 282 308"/>
+  <clipPath id="weste-saum"><path d="M100 200H300V318H269Q200 340 131 318H100Z"/></clipPath>
+  <g clip-path="url(#weste-saum)">
+    <ellipse cx="200" cy="292" rx="76" ry="60" fill="#F28A1B" stroke="#B85F0A" stroke-width="6"/>
+    <g clip-path="url(#weste-koerper)" fill="none" stroke="#F3F1D2" stroke-width="9">
+      <path d="M118 278Q200 264 282 278"/>
+      <path d="M118 304Q200 290 282 304"/>
+    </g>
+    <path d="M200 244L200 340" stroke="#B85F0A" stroke-width="4"/>
   </g>
-  <path d="M200 244L200 350" stroke="#B85F0A" stroke-width="4" clip-path="url(#weste-koerper)"/>
+  <path d="M131 318Q200 340 269 318" fill="none" stroke="#B85F0A" stroke-width="5" stroke-linecap="round"/>
 
   <!-- Füße -->
   <g fill="#F4B6C0" stroke="#C97F8C" stroke-width="5">
