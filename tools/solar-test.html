@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar-Machbarkeitstest</title>
+<style>
+  body { background: #111; color: #eee; font: 18px/1.4 sans-serif; margin: 0; padding: 20px; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  p { margin: 6px 0; }
+  input { font-size: 20px; padding: 8px; width: 16em; max-width: 100%; }
+  button { font-size: 20px; padding: 10px 18px; margin-left: 8px; }
+  .zeile { margin: 6px 0; padding: 8px 12px; border-radius: 6px; background: #222; }
+  .ok { border-left: 8px solid #3c3; }
+  .fehler { border-left: 8px solid #e44; }
+  .info { border-left: 8px solid #888; }
+  pre { background: #222; padding: 10px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>Solar-Machbarkeitstest</h1>
+<p>Prüft, ob diese Seite die lokale Fronius-Solar-API abrufen darf. Sie ändert nichts am Dashboard.</p>
+
+<p>IP des Wechselrichters (wird nur auf diesem Gerät gespeichert):</p>
+<p>
+  <input id="ip" type="text" placeholder="z. B. 192.168.178.157" autocomplete="off">
+  <button id="los">Testen</button>
+</p>
+
+<div id="ausgabe"></div>
+
+<script>
+// Konservatives JavaScript für die alte WebView. Die IP kommt nie ins Repository.
+var SCHLUESSEL = 'maushaus:solartest-ip';
+var PFAD = '/solar_api/v1/GetPowerFlowRealtimeData.fcgi';
+var ZEITLIMIT_MS = 8000;
+
+var feldIp = document.getElementById('ip');
+var ausgabe = document.getElementById('ausgabe');
+
+try { feldIp.value = localStorage.getItem(SCHLUESSEL) || ''; } catch (e) {}
+
+function zeile(klasse, text) {
+  var d = document.createElement('div');
+  d.className = 'zeile ' + klasse;
+  d.textContent = text;
+  ausgabe.appendChild(d);
+}
+
+function mitZeitlimit(versprechen) {
+  return Promise.race([
+    versprechen,
+    new Promise(function (_, nein) {
+      setTimeout(function () { nein(new Error('Zeitlimit nach ' + ZEITLIMIT_MS / 1000 + ' s')); }, ZEITLIMIT_MS);
+    })
+  ]);
+}
+
+function pruefen() {
+  var ip = feldIp.value.replace(/\s/g, '');
+  ausgabe.textContent = '';
+  if (!/^[0-9.]+$/.test(ip)) { zeile('fehler', 'Bitte eine IP-Adresse eintragen, nur Ziffern und Punkte.'); return; }
+  try { localStorage.setItem(SCHLUESSEL, ip); } catch (e) {}
+
+  var url = 'http://' + ip + PFAD;
+  zeile('info', 'Seite geladen über: ' + location.protocol + '//' + location.host +
+    (location.protocol === 'https:' ? ' (Mixed Content möglich)' : ' (kein Mixed Content)'));
+  zeile('info', 'Abruf: http://<IP>' + PFAD);
+
+  // Test 1: normaler Abruf, die Antwort muss lesbar sein.
+  mitZeitlimit(fetch(url, { cache: 'no-store' }))
+    .then(function (antwort) {
+      zeile('ok', 'Test 1 (normaler Abruf): Antwort gelesen, HTTP ' + antwort.status);
+      return antwort.json();
+    })
+    .then(function (daten) {
+      var s = daten.Body.Data.Site;
+      zeile('ok', 'Werte lesbar. PV ' + Math.round(s.P_PV) + ' W, Haus ' + Math.round(Math.abs(s.P_Load)) +
+        ' W, Netz ' + Math.round(s.P_Grid) + ' W, Batterie ' + Math.round(s.P_Akku) + ' W.');
+      zeile('ok', 'ERGEBNIS: Option C funktioniert, die Seite darf die Solar-API direkt lesen.');
+    })
+    .catch(function (fehler) {
+      zeile('fehler', 'Test 1 (normaler Abruf) gescheitert: ' + fehler.message);
+      // Test 2: nur senden, Antwort bleibt unlesbar. Trennt Blockade durch CORS von Netzproblem.
+      return mitZeitlimit(fetch(url, { mode: 'no-cors', cache: 'no-store' }))
+        .then(function () {
+          zeile('ok', 'Test 2 (no-cors): Anfrage kam durch, Antwort ist aber unlesbar.');
+          zeile('fehler', 'ERGEBNIS: CORS blockiert. Die Anfrage erreicht den Wechselrichter, die Seite darf die Antwort nicht lesen.');
+        })
+        .catch(function (fehler2) {
+          zeile('fehler', 'Test 2 (no-cors) gescheitert: ' + fehler2.message);
+          zeile('fehler', 'ERGEBNIS: Schon die Anfrage scheitert. Ursache: Mixed Content (HTTPS-Seite gegen HTTP), falsche IP, anderes Netz oder Wechselrichter aus.');
+        });
+    });
+}
+
+document.getElementById('los').addEventListener('click', pruefen);
+</script>
+</body>
+</html>
