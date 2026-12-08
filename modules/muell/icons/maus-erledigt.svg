@@ -25,13 +25,14 @@
   <ellipse cx="200" cy="292" rx="76" ry="60" fill="#B6BDC4" stroke="#7D858D" stroke-width="6"/>
   <ellipse cx="200" cy="304" rx="44" ry="40" fill="#E4E7EA"/>
 
-  <!-- orange Warnweste mit hellen Reflexstreifen -->
-  <path d="M140 262Q200 248 260 262L268 318Q200 346 132 318Z" fill="#F28A1B" stroke="#B85F0A" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M200 252L200 338" stroke="#B85F0A" stroke-width="4"/>
-  <g fill="none" stroke="#F3F1D2" stroke-width="9" stroke-linecap="butt">
-    <path d="M136 290Q200 276 264 290"/>
-    <path d="M134 308Q200 294 266 308"/>
+  <!-- orange Warnweste über dem ganzen Körper, Reflexstreifen folgen der Rundung -->
+  <ellipse cx="200" cy="292" rx="76" ry="60" fill="#F28A1B" stroke="#B85F0A" stroke-width="6"/>
+  <clipPath id="weste-koerper"><ellipse cx="200" cy="292" rx="73" ry="57"/></clipPath>
+  <g clip-path="url(#weste-koerper)" fill="none" stroke="#F3F1D2" stroke-width="9">
+    <path d="M118 278Q200 264 282 278"/>
+    <path d="M118 308Q200 294 282 308"/>
   </g>
+  <path d="M200 244L200 350" stroke="#B85F0A" stroke-width="4" clip-path="url(#weste-koerper)"/>
 
   <!-- Füße -->
   <g fill="#F4B6C0" stroke="#C97F8C" stroke-width="5">
@@ -44,7 +45,7 @@
 
   <!-- Pfoten -->
   <g fill="#F4B6C0" stroke="#C97F8C" stroke-width="5">
-    <ellipse cx="164" cy="300" rx="15" ry="12"/>
+    <ellipse cx="126" cy="302" rx="15" ry="12"/>
   </g>
   <!-- rechter Arm mit Daumen nach oben -->
   <path d="M250 282Q292 280 306 252" fill="none" stroke="#7D858D" stroke-width="30" stroke-linecap="round"/>
