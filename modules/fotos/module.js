@@ -1,10 +1,10 @@
-// Modul Fotos: zeigt ein Bild. Vorerst nur den Platzhalter mit der Maus, eine Quelle für
+// Modul Fotos: zeigt ein Bild. Vorerst nur die Maus (liegt jetzt im Müllmodul), eine Quelle für
 // private Fotos kommt später (private Fotos gehören nicht ins Repository).
 //
 // Das Modul weiß nicht, dass es über einem anderen liegt: Wann es sichtbar ist und was beim
 // Antippen passiert, entscheidet der Kern.
 
-var PLATZHALTER = { src: 'modules/fotos/icons/platzhalter.svg', alt: 'Heute kein Müll' };
+var PLATZHALTER = { src: 'modules/muell/icons/maus-ruhig.svg', alt: 'Heute kein Müll' };
 
 export default {
   id: 'fotos',

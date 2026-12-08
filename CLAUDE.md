@@ -1,6 +1,6 @@
 # Maushaus Dashboard
 
-Dashboard für ein altes Fire HD 10 (7. Generation, 2017), das dauerhaft Informationen anzeigt. Das erste Modul zeigt, welcher Müll morgen rausgebracht werden muss. Das Wetter von heute ist das zweite Modul, Fotos (vorerst ein Platzhalterbild) das dritte. Weitere Module (Smart Home und Sensorwerte, Uhr) sind absehbar, aber noch nicht gebaut.
+Dashboard für ein altes Fire HD 10 (7. Generation, 2017), das dauerhaft Informationen anzeigt. Das erste Modul zeigt, welcher Müll morgen rausgebracht werden muss. Das Wetter von heute ist das zweite Modul, Fotos (vorerst deaktiviert) das dritte. Weitere Module (Smart Home und Sensorwerte, Uhr) sind absehbar, aber noch nicht gebaut.
 
 Maßgeblich ist das Architekturdokument `docs/ARCHITEKTUR.md`. Bei einem Widerspruch zwischen dieser Datei und dem Dokument gilt das Dokument. Entscheidungen daraus werden nicht stillschweigend geändert: erst fragen, dann das Dokument mit anpassen.
 
@@ -38,7 +38,7 @@ maushaus-dashboard/
   modules/
     muell/                Modul Müll: module.js, config.js, state.js, calendar.js, ui.js, icons/
     wetter/               Modul Wetter: module.js, config.js, prognose.js, wetter.css, icons/
-    fotos/                Modul Fotos: module.js, fotos.css, icons/
+    fotos/                Modul Fotos (vorerst deaktiviert): module.js, fotos.css
   worker/                 wrangler.toml, src/index.js, src/modules/muell.js
   docs/                   ARCHITEKTUR.md
 ```
@@ -68,7 +68,7 @@ Jede Kachel hat genau einen von sechs Zuständen:
 - Die Schwellen 12 und 20 Uhr stehen als Konstanten in `modules/muell/config.js`. Maßgeblich ist die Gerätezeit in Europe/Berlin.
 - Die Markierung hängt am Abholdatum und gilt nur, solange es dem aktuellen nächsten Termin entspricht. Das setzt den Reset um Mitternacht nach dem Abholtermin um, auch bei verschobenen Terminen.
 - `inactive` zeigt „in N Tagen“, `missed` zeigt die nächste Abholung relativ.
-- Icons liegen unter `modules/muell/icons/<präfix>-<state>.svg` (24 Dateien, ViewBox 200 × 240). Farben über die CSS-Variablen `--bin`, `--bin-dark`, `--bag` mit festen Standardwerten. Grau sind `inactive` und `missed` immer.
+- Icons liegen unter `modules/muell/icons/<präfix>-<state>.svg` (24 Dateien, ViewBox 200 × 240; dazu die beiden Mäuse `maus-ruhig.svg` und `maus-erledigt.svg`, ViewBox 400 × 440). Farben über die CSS-Variablen `--bin`, `--bin-dark`, `--bag` mit festen Standardwerten. Grau sind `inactive` und `missed` immer.
 - Das Layout aus `dashboard-layout.html` und `muelltonnen-icons.zip` ist die verbindliche visuelle Referenz, Beschriftungen stehen in Abschnitt 10 des Dokuments.
 - **Kalender:** Die .ics-URL wird live abgerufen und mit `ical.js` geparst. Termine sind meist ganztägig (`DTSTART;VALUE=DATE`) und werden als reines Datum behandelt, nie nach UTC umgerechnet. Wiederholungsregeln, `EXDATE`, `RECURRENCE-ID` und verschobene Termine werden berücksichtigt. Die URL ist geheim, die App lädt immer über `GET /api/proxy/muell-ics` (Entscheidung am 3. Dezember 2026, Abschnitt 5).
 - **Zuordnung (SUMMARY, ohne Leerzeichen am Rand):** `Gelber Sack` → `gelb`, `Hausmüll` → `rest`, `Bioabfall` → `bio`, `Papiermüll` → `papier`. Alle anderen Termine werden ignoriert. Der Kalender reicht nur bis 31.12.2026.
@@ -78,9 +78,13 @@ Jede Kachel hat genau einen von sechs Zuständen:
 
 Maßgeblich ist der Abschnitt „Modul Wetter“ im Architekturdokument: Open-Meteo über `GET /api/proxy/wetter` (Secret `SRC_WETTER`, Koordinaten nie ins Repository), drei Tagesabschnitte, nur Werte ohne Kleidungstipp, ab 20 Uhr der Folgetag, eigene Icons, Hinweise „Blitzeis“ und „Glätte möglich“.
 
-## Modul Fotos
+## Modul Fotos (vorerst deaktiviert)
 
-Maßgeblich ist der Abschnitt „Modul Fotos“ im Architekturdokument: Overlay über dem Müll (`ueber: 'muell'`), sichtbar nur bei ruhigem Müll, Antippen blendet es 20 Sekunden aus, nicht auf dem Handy. Private Fotos nie ins Repository.
+Seit dem 8. Dezember 2026 aus (Eintrag in `app/config.js` auskommentiert, `fotos.css` nicht eingebunden). Der Ordner und der Overlay-Mechanismus im Kern (`ueber: 'muell'`) bleiben für später. Private Fotos nie ins Repository.
+
+## Mäuse im Müllmodul
+
+Maßgeblich ist der Abschnitt „Mäuse im Müllmodul“ im Architekturdokument: `maus-ruhig.svg` bei lauter inaktiven Tonnen, `maus-erledigt.svg` (Warnweste, Daumen hoch), wenn mindestens eine Tonne erledigt und keine offen oder verpasst ist (nach einem Wechsel erst nach 20 Sekunden Wartezeit). Antippen blendet sie 20 Sekunden aus, nicht auf dem Handy. Logik in `modules/muell/maus.js` und `mausLage()` in `status.js`.
 
 ## Worker und Synchronisierung
 

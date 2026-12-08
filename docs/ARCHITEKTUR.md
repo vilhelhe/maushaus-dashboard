@@ -4,7 +4,7 @@ Basisdokument für die Umsetzung mit Claude Code. Stand: 3. Dezember 2026.
 
 ## Plattform und Module (Maushaus Dashboard)
 
-Das Dashboard besteht aus einem schlanken Kern und Modulen, die jeweils eine Anzeige kapseln. Die Müllanzeige ist das erste Modul, das Wetter das zweite, Fotos (vorerst ein Platzhalterbild) das dritte. Weitere Module sind absehbar, aber noch nicht gebaut: Smart Home und Sensorwerte oder eine Uhr.
+Das Dashboard besteht aus einem schlanken Kern und Modulen, die jeweils eine Anzeige kapseln. Die Müllanzeige ist das erste Modul, das Wetter das zweite, Fotos (vorerst deaktiviert) das dritte. Weitere Module sind absehbar, aber noch nicht gebaut: Smart Home und Sensorwerte oder eine Uhr.
 
 ### Entscheidungen
 
@@ -46,10 +46,9 @@ maushaus-dashboard/
       prognose.js         Tagesabschnitte, Glätte, Cache-Prüfung, Stand-Zeile (reine Funktionen)
       wetter.css          Stil, blendet sich auf dem Handy aus
       icons/              12 SVG-Icons
-    fotos/                Modul Fotos
+    fotos/                Modul Fotos (vorerst deaktiviert)
       module.js           Modul-Vertrag, zeigt ein Bild
-      fotos.css           Stil
-      icons/              platzhalter.svg
+      fotos.css           Stil (nicht in index.html eingebunden)
   worker/
     wrangler.toml
     src/index.js          Routen, Token, CORS
@@ -85,7 +84,7 @@ export default {
 ```
 
 - `ctx.store` ist der `StatusStore` des Moduls, `ctx.api(pfad, optionen)` ruft den Worker mit Token auf, `ctx.now()` liefert die Zeit in Europe/Berlin (damit Tests die Zeit setzen können) und `ctx.config` die Modulkonfiguration. `ctx.sync()` ist eine reine Leseauskunft für die Stand-Zeile (`{ aktiv, letzteAm, gestartetAm, ausstehend }`). Erweiterung aus Schritt 8, freigegeben am 3. Dezember 2026: `syncPfade` am Modul und `ctx.sync()`. Nur Pfade aus `syncPfade` gehen zum Worker, alles andere (z. B. der Kalender-Cache) bleibt lokal. Eine Kalenderquelle nennt das Modul über `ctx.config.icsQuelle` (z. B. `muell-ics`) und lädt sie mit `ctx.api('/api/proxy/<quelle>')`.
-- Erweiterung für das Fotomodul, freigegeben am 4. Dezember 2026: `istRuhig` am Modul und `ueber: '<modulId>'` statt `position` im Konfigurationseintrag (Abschnitt „Modul Fotos“).
+- Erweiterung für das Fotomodul, freigegeben am 4. Dezember 2026 (das Fotomodul ist seit dem 8. Dezember 2026 deaktiviert, der Mechanismus bleibt im Kern): `istRuhig` am Modul und `ueber: '<modulId>'` statt `position` im Konfigurationseintrag (Abschnitt „Modul Fotos“).
 - Ein Modul kennt weder andere Module noch das Raster. Es bekommt ein Element und zeichnet hinein.
 - Der Vertrag wird am Müll-Modul geschnitten und erst erweitert, wenn ein zweites Modul etwas braucht. Es gibt keine Module auf Vorrat.
 - `minSize` und die Zahlen im Beispiel sind ein Vorschlag, der am Prototyp zu prüfen ist.
@@ -113,7 +112,7 @@ export default {
 | Müll | Kalender als .ics-Datei | Benannte Quelle `muell-ics` (URL geheim, Abschnitt 5), Status im Worker (Abschnitt 14) |
 | Wetter | Open-Meteo (Abschnitt „Modul Wetter“) | Benannte Quelle `wetter` im Worker (die Koordinaten sind privat) |
 | Smart Home und Sensorwerte | Geräte im Heimnetz, noch offen | Ein Heimserver meldet die Werte per `PUT /api/<modul>/<pfad>` an den Worker, das Modul liest sie dort |
-| Fotos (Abschnitt „Modul Fotos“) | Zunächst ein Platzhalterbild, private Fotos noch offen | Overlay über dem Müll, vom Kern gesteuert; private Fotos nie aus dem Repository |
+| Fotos (Abschnitt „Modul Fotos“) | Vorerst deaktiviert, private Fotos noch offen | Overlay über dem Müll, vom Kern gesteuert; private Fotos nie aus dem Repository |
 | Uhr oder Ähnliches | Gerät selbst, noch offen | Reine Anzeige ohne Worker |
 
 - Smart Home: Eine HTTPS-Seite darf keine unverschlüsselten Adressen im Heimnetz abrufen (Mixed Content). Deshalb gehen die Werte über den Worker.
@@ -143,18 +142,30 @@ Entschieden am 4. Dezember 2026. Zweck: auf einen Blick wissen, wie man sich heu
 - **Einrichtung (selbst zu erledigen):** Im Ordner `worker/` `npx wrangler@3.114.17 secret put SRC_WETTER` ausführen (Wrangler ist nicht fest installiert) und die Abruf-Adresse mit den eigenen Koordinaten eingeben (nur im Terminal, nie in eine Datei im Repository).
 - **Bekanntes Risiko (ungeprüft):** Open-Meteo begrenzt Abrufe pro IP-Adresse, Worker teilen sich ihre Adressen. Treten oft Ablehnungen auf, wird über Direktabruf oder Bright Sky neu entschieden.
 
-## Modul Fotos
+## Modul Fotos (vorerst deaktiviert)
 
-Entschieden und gebaut am 4. Dezember 2026. Zweck: Solange beim Müll nichts ansteht, zeigt seine Fläche ein Bild statt vier grauer Tonnen.
+Entschieden und gebaut am 4. Dezember 2026, am 8. Dezember 2026 deaktiviert. Der Eintrag in `app/config.js` und die Einbindung von `fotos.css` in `index.html` sind auskommentiert bzw. entfernt, der Ordner `modules/fotos/` bleibt für später (private Fotos, Quelle noch offen; private Fotos gehören nie ins Repository).
 
-- **Vermittlung durch den Kern:** Die Module kennen sich nicht. Müll hat die optionale Funktion `istRuhig(data, ctx)`. Die Konfiguration legt das Fotomodul mit `ueber: 'muell'` als Overlay (eine Fläche über einer anderen) auf die Müllfläche. Der Kern (`app/runtime.js`) prüft nach jedem Zeichnen und zu Beginn jedes Takts, noch vor dem Laden, ob das Bild sichtbar sein darf. Ein Nachrichtensystem zwischen Modulen gibt es nicht.
-- **Ruhig** ist Müll nur, wenn alle vier Kacheln `inactive` sind, alle vier einen nächsten Termin haben (kein „Keine Daten“, kein „Kalender endet“) und der Kalenderstand höchstens 24 Stunden alt ist. Im Zweifel, auch bei einem Fehler im Müll- oder Fotomodul, bleibt der Müll sichtbar.
-- **Antippen** blendet das Bild für 20 Sekunden aus (`config.pauseSekunden`), danach erscheint es wieder (`app/overlay.js`). Der Tipp erreicht die Kachel darunter nicht.
-- **Verdeckt** wird nur die Müllfläche innerhalb des Rahmens, samt Stand-Zeile. Auch Hinweise zur Synchronisierung sind dann erst nach einem Tipp zu sehen. Das Wetter bleibt sichtbar. Auf dem Handy (unter 800 Pixel Breite) zeigt der Kern keine Overlays.
-- **Bild:** Vorerst nur der Platzhalter `modules/fotos/icons/platzhalter.svg` (Maus, „Heute kein Müll“). Eine Quelle für private Fotos kommt später. Private Fotos gehören nicht ins Repository.
-- **Vorschau** mit erfundenen Terminen: `tools/vorschau-fotos.html`.
-- **Gerätetest:** Auf dem Tablet erscheint das Bild, Antippen blendet es aus und es kommt zurück (Rückmeldungen des Nutzers am 4. Dezember 2026). Das Verschwinden vor einer Abholung ist dort noch nicht beobachtet.
-- **Noch offen:** Quelle der privaten Fotos.
+- **Mechanismus im Kern bleibt:** `ueber: '<modulId>'` im Konfigurationseintrag legt ein Modul als Overlay (eine Fläche über einer anderen) über ein Zielmodul. Der Kern (`app/runtime.js`, `app/overlay.js`) zeigt es nur, wenn das Zielmodul `istRuhig(data, ctx)` meldet. Die Module kennen sich nicht, ein Nachrichtensystem zwischen Modulen gibt es nicht.
+- **Maus-Bild:** Die Maus „Heute kein Müll“ war das erste Bild dieses Moduls. Sie gehört seit dem 8. Dezember 2026 fest zum Müllmodul (Abschnitt „Mäuse im Müllmodul“ unten).
+
+## Mäuse im Müllmodul
+
+Entschieden und gebaut am 8. Dezember 2026. Zwei Mäuse überdecken die Kacheln, wenn es nichts zu tun gibt. Sie sind Teil des Müllmoduls (`modules/muell/maus.js`, `muell.css`, Bilder unter `modules/muell/icons/`), nicht des Kerns.
+
+| Lage | Bedingung | Bild |
+| --- | --- | --- |
+| `ruhig` | Alle vier Kacheln inactive | `maus-ruhig.svg`: lächelnde Maus, „Heute kein Müll“ |
+| `erledigt` | Mindestens eine Kachel done, alle übrigen inactive | `maus-erledigt.svg`: Maus mit orangener Warnweste, Daumen hoch, „Müll erledigt“ |
+| `aktiv` | alles andere | keine Maus, die Kacheln sind sichtbar |
+
+- **Im Zweifel keine Maus:** Ohne Daten, bei „Kalender endet“ oder wenn der Kalenderstand älter als 24 Stunden ist, gilt `aktiv`. Auch eine verpasste Tonne (missed), eine offene Tonne (tomorrow, warning-evening, warning-morning) oder Kalenderlücken verhindern `erledigt`. Berechnet wird die Lage in `mausLage()` (`status.js`, reine Funktion).
+- **Antippen** blendet die Maus für 20 Sekunden aus (`config.pauseSekunden`), danach kommt sie zurück, solange die Lage gleich bleibt. Der Tipp erreicht die Kachel darunter nicht.
+- **Wartezeit bei `erledigt`:** Wechselt die Lage im laufenden Betrieb auf `erledigt` (letzte offene Tonne erledigt, auch durch einen Haken vom Handy), erscheint die Maus erst nach 20 Sekunden. Ist schon beim ersten Zeichnen alles erledigt (Neuladen der Seite), erscheint sie sofort. Wird eine Tonne wieder zurückgesetzt, verschwindet die Maus sofort, beim erneuten Erledigen läuft die Wartezeit von vorn. `ruhig` erscheint ohne Wartezeit.
+- **Zurücksetzen:** Solange die Maus oben liegt, erreicht man die Tonnen erst nach einem Tipp.
+- **Verdeckt** wird die Müllfläche samt Stand-Zeile, das Wetter bleibt sichtbar. Auf dem Handy (unter 800 Pixel Breite) gibt es keine Maus.
+- **Umsetzung:** `maus.js` (Zustandsautomat ohne DOM, Zeitgeber von außen, mit Node getestet), `module.js` (Schicht über den Kacheln, Anzeige und `window.setTimeout`). Vorschau mit erfundenen Terminen: `tools/vorschau-maus.html`.
+- **Gerätetest:** Das neue Bild „Müll erledigt“ und die Wartezeit sind auf dem Tablet noch nicht geprüft.
 
 ### Abnahmekriterien für den Kern
 
