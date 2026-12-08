@@ -51,19 +51,34 @@ export function pruefeCache(roh) {
   return { termine: termine, geladenAm: roh.geladenAm };
 }
 
-// Hat der Müll gerade nichts zu melden? Nur dann darf der Kern die Fläche überdecken.
-// Wahr nur, wenn alle vier Kacheln inactive sind, alle einen nächsten Termin haben (also weder
-// "Keine Daten" noch "Kalender endet") und der Kalenderstand höchstens STAND_ALT_STUNDEN alt ist.
-// Im Zweifel false. Markierungen spielen keine Rolle: sie wirken nur heute und morgen.
-export function istRuhig(daten, jetzt) {
-  if (!daten || !daten.termine) return false;
+// Welche Maus darf die Fläche gerade überdecken? Reine Funktion, im Zweifel 'aktiv' (keine Maus).
+//   daten:  { termine, geladenAm } oder null
+//   jetzt:  Date
+//   raus:   { gelb: "JJJJ-MM-TT" | null, ... } Abholdatum der Markierung je Müllart (optional)
+// 'ruhig':    alle vier Kacheln inactive
+// 'erledigt': mindestens eine Kachel done, alle übrigen inactive (kein offener, kein verpasster Termin)
+// 'aktiv':    sonst, auch ohne Daten, bei Kalenderende oder wenn der Kalenderstand älter als
+//             STAND_ALT_STUNDEN ist (dann weiß man nicht, ob die Anzeige stimmt).
+export function mausLage(daten, jetzt, raus) {
+  if (!daten || !daten.termine) return 'aktiv';
   var geladen = new Date(daten.geladenAm || NaN).getTime();
-  if (isNaN(geladen) || jetzt.getTime() - geladen > STAND_ALT_STUNDEN * 3600000) return false;
+  if (isNaN(geladen) || jetzt.getTime() - geladen > STAND_ALT_STUNDEN * 3600000) return 'aktiv';
   var berlin = berlinJetzt(jetzt);
-  return ARTEN.every(function (art) {
-    var z = kachelZustand(daten.termine, art, berlin, null);
-    return z.state === 'inactive' && z.besonderheit === null;
-  });
+  var markiert = raus || {};
+  var alleInaktiv = true;
+  for (var i = 0; i < ARTEN.length; i++) {
+    var z = kachelZustand(daten.termine, ARTEN[i], berlin, markiert[ARTEN[i]] || null);
+    if (z.besonderheit !== null) return 'aktiv';
+    if (z.state === 'done') alleInaktiv = false;
+    else if (z.state !== 'inactive') return 'aktiv';
+  }
+  return alleInaktiv ? 'ruhig' : 'erledigt';
+}
+
+// Hat der Müll gerade nichts zu melden? Nur dann darf der Kern die Fläche überdecken (Overlay
+// über dem Müll, siehe Abschnitt "Modul Fotos"). Ohne Markierungen gerechnet, siehe mausLage.
+export function istRuhig(daten, jetzt) {
+  return mausLage(daten, jetzt, null) === 'ruhig';
 }
 
 // Uhrzeit "HH:MM" in Berlin (die Engine liefert um Mitternacht teils "24:05").
