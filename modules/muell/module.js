@@ -10,8 +10,9 @@
 
 import { ladeKalender } from './calendar.js';
 import { kachelZustand, berlinJetzt } from './state.js';
-import { ARTEN, STATES, ICON_ORDNER } from './config.js';
-import { istRausgestellt, neuerEintrag, istVeraltet, pruefeCache, standZeile, standMitSync, istRuhig } from './status.js';
+import { ARTEN, STATES, ICON_ORDNER, MAUS_BILDER } from './config.js';
+import { istRausgestellt, neuerEintrag, istVeraltet, pruefeCache, standZeile, standMitSync, istRuhig, mausLage } from './status.js';
+import { erzeugeMaus } from './maus.js';
 
 // In diesen States reagiert die Kachel aufs Tippen (nur inactive nicht). Auch bei missed lässt sich
 // noch abhaken: vielleicht wurde nur vergessen, es zu markieren (done hat Vorrang, siehe state.js).
@@ -38,6 +39,9 @@ function ladeIconsVor(doc) {
       new win.Image().src = ICON_ORDNER + art.praefix + '-' + state + '.svg';
     });
   });
+  Object.keys(MAUS_BILDER).forEach(function (art) {
+    new win.Image().src = MAUS_BILDER[art].src;
+  });
 }
 
 // Gerüst einmal bauen: pro Müllart eine Kachel mit Verweisen auf ihre Teile, darunter die Stand-Zeile.
@@ -49,7 +53,7 @@ function baueGeruest(el, ctx) {
   var zweiSpaltig = !!(ctx && ctx.config && ctx.config.spalten === 2);
   var wurzel = baue(doc, 'div', zweiSpaltig ? 'muell muell-2x2' : 'muell');
   var reihe = baue(doc, 'div', 'muell-reihe');
-  var g = { wurzel: wurzel, kacheln: null, stand: null, standStand: {}, daten: null, ctx: null };
+  var g = { wurzel: wurzel, kacheln: null, stand: null, maus: null, standStand: {}, daten: null, ctx: null };
   g.kacheln = ARTEN.map(function (art) {
     var kachel = baue(doc, 'div', 'muell-kachel');
     kachel.setAttribute('data-art', art.key);
@@ -71,6 +75,30 @@ function baueGeruest(el, ctx) {
   g.stand = baue(doc, 'div', 'muell-stand');
   wurzel.appendChild(reihe);
   wurzel.appendChild(g.stand);
+
+  // Die Maus liegt als Schicht über den Kacheln (auf dem Handy nie, siehe muell.css).
+  // Wann sie sichtbar ist, entscheidet maus.js; hier steht nur das Anzeigen und der Zeitgeber.
+  var mausEl = baue(doc, 'div', 'muell-maus');
+  mausEl.setAttribute('role', 'button');
+  var mausBild = baue(doc, 'img', 'muell-maus-bild');
+  mausEl.appendChild(mausBild);
+  wurzel.appendChild(mausEl);
+  var win = doc.defaultView;
+  g.maus = erzeugeMaus(
+    function (art) {
+      if (art) {
+        mausBild.setAttribute('src', MAUS_BILDER[art].src);
+        mausBild.alt = MAUS_BILDER[art].alt;
+      }
+      mausEl.className = art ? 'muell-maus sichtbar' : 'muell-maus';
+    },
+    {
+      setTimeout: function (fn, ms) { return win.setTimeout(fn, ms); },
+      clearTimeout: function (id) { win.clearTimeout(id); },
+    },
+    ctx && ctx.config && ctx.config.pauseSekunden
+  );
+  mausEl.addEventListener('click', function () { g.maus.tippe(); });
   el.textContent = '';
   el.appendChild(wurzel);
   return g;
@@ -121,6 +149,7 @@ function zeichne(el, daten, ctx) {
   var jetzt = berlinJetzt(jetztZeit);
   var termine = daten && daten.termine ? daten.termine : null;
 
+  var raus = {};
   g.kacheln.forEach(function (k) {
     var pfad = eintragPfad(k.art);
     var eintrag = ctx.store.read(pfad);
@@ -130,9 +159,11 @@ function zeichne(el, daten, ctx) {
       eintrag = undefined;
     }
     // kachelZustand zählt die Markierung nur, wenn sie dem nächsten Termin entspricht.
-    var raus = eintrag && eintrag.done === true ? eintrag.pickup : null;
-    zeigeZustand(k, kachelZustand(termine, k.art.key, jetzt, raus));
+    var markiert = eintrag && eintrag.done === true ? eintrag.pickup : null;
+    raus[k.art.key] = markiert;
+    zeigeZustand(k, kachelZustand(termine, k.art.key, jetzt, markiert));
   });
+  g.maus.setzeLage(mausLage(daten, jetztZeit, raus));
 
   var sync = typeof ctx.sync === 'function' ? ctx.sync() : null;
   var sz = standMitSync(standZeile(daten ? daten.geladenAm : null, jetztZeit), sync, jetztZeit);

@@ -1,7 +1,7 @@
 /* Modul Müll: Kacheln. Farbschema fest dunkel (Variablen aus app/style.css).
    Größen nur als calc(var(--u) * N), --u setzt der Kern (1 % der Flächenbreite). */
 
-.muell { display: flex; flex-direction: column; height: 100%; }
+.muell { display: flex; flex-direction: column; height: 100%; position: relative; }
 
 .muell-reihe {
   flex: 1;
@@ -106,4 +106,28 @@
   .muell-status { font-size: clamp(18px, 5.4vw, 26px); }
   .muell-hinweis { font-size: clamp(13px, 3.7vw, 17px); min-height: clamp(18px, 4.8vw, 22px); }
   .muell-stand { padding-top: 12px; min-height: 0; font-size: clamp(11px, 3.2vw, 14px); text-align: center; }
+}
+
+/* Maus über den Kacheln: nur Tablet, undurchsichtig, Antippen blendet sie aus (maus.js). */
+.muell-maus { display: none; }
+@media (min-width: 800px) {
+  .muell-maus.sichtbar {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background: var(--bg);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+.muell-maus-bild {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }

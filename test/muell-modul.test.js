@@ -21,7 +21,17 @@ function fakeSpeicher() {
 }
 
 // Mini-DOM: nur, was module.js benutzt
-var doc = { defaultView: null, createElement: function () { return knoten(); } };
+var zeiger = { geplant: [] }; // Zeitgeber der Maus: lässt sich von Hand auslösen
+var fenster = {
+  setTimeout: function (fn) { var t = { fn: fn, tot: false }; zeiger.geplant.push(t); return t; },
+  clearTimeout: function (t) { t.tot = true; },
+};
+function laufeAb() {
+  var f = zeiger.geplant.filter(function (t) { return !t.tot; });
+  zeiger.geplant = [];
+  f.forEach(function (t) { t.fn(); });
+}
+var doc = { defaultView: fenster, createElement: function () { return knoten(); } };
 function knoten() {
   var e = {
     className: '', textContent: '', alt: '', children: [], attrs: {}, handlers: {}, parentNode: null,
@@ -278,4 +288,51 @@ test('Stand-Zeile zeigt die Sync-Auskunft aus ctx.sync()', function () {
   };
   muell.render(el, daten('2026-12-03T10:02:00.000Z'), c);
   assert.match(teile(el).stand.textContent, /Stand: heute 11:02 · Sync: 11:09/);
+});
+
+// ---- Maus über den Kacheln ----
+function maus(el) {
+  var m = el.children[el.children.length - 1].children[2];
+  return { klasse: m.className, src: m.children[0].attrs.src, tippe: function () { m.handlers.click(); } };
+}
+function leereFlaeche() {
+  var el = knoten();
+  el.ownerDocument = doc;
+  return el;
+}
+var FERN = { gelb: ['2026-12-20'], rest: ['2026-12-21'], bio: ['2026-12-22'], papier: ['2026-12-23'] };
+function fernDaten() { return { termine: FERN, geladenAm: '2026-12-03T10:02:00.000Z' }; }
+
+test('Maus: ruhig zeigt maus-ruhig sofort, Antippen blendet aus, nach der Pause wieder da', function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  var el = leereFlaeche();
+  muell.render(el, fernDaten(), ctx(store, berlin('2026-12-03', 10), { pauseSekunden: 20 }));
+  var m = maus(el);
+  assert.equal(m.klasse, 'muell-maus sichtbar');
+  assert.match(m.src, /maus-ruhig\.svg$/);
+  m.tippe();
+  assert.equal(maus(el).klasse, 'muell-maus');
+  laufeAb();
+  assert.equal(maus(el).klasse, 'muell-maus sichtbar');
+});
+
+test('Maus: letzte offene Tonne erledigt, erst nach der Pause erscheint maus-erledigt', function () {
+  var store = erzeugeStore('muell', fakeSpeicher());
+  var el = leereFlaeche();
+  var termine = { gelb: ['2026-12-04'], rest: ['2026-12-21'], bio: ['2026-12-22'], papier: ['2026-12-23'] };
+  var d = { termine: termine, geladenAm: '2026-12-03T10:02:00.000Z' };
+  var c = ctx(store, berlin('2026-12-03', 10), { pauseSekunden: 20 });
+  muell.render(el, d, c);
+  assert.equal(maus(el).klasse, 'muell-maus'); // Gelb morgen und offen: keine Maus
+  teile(el).kacheln[0].tippe(); // Gelb rausgestellt
+  assert.equal(maus(el).klasse, 'muell-maus'); // Wartezeit läuft
+  muell.render(el, d, c); // Minutentakt: die Wartezeit läuft weiter
+  assert.equal(maus(el).klasse, 'muell-maus');
+  laufeAb();
+  assert.equal(maus(el).klasse, 'muell-maus sichtbar');
+  assert.match(maus(el).src, /maus-erledigt\.svg$/);
+  maus(el).tippe();
+  assert.equal(maus(el).klasse, 'muell-maus');
+  laufeAb();
+  assert.equal(maus(el).klasse, 'muell-maus sichtbar');
 });

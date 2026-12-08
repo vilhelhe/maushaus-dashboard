@@ -30,3 +30,9 @@ export var ARTEN = [
 
 // Die sechs States (Abschnitt 9), gebraucht für Icon-Namen und Tests.
 export var STATES = ['inactive', 'tomorrow', 'warning-evening', 'warning-morning', 'done', 'missed'];
+
+// Die Maus über den Kacheln (nur Tablet): je Lage ein Bild (siehe maus.js und status.js, mausLage).
+export var MAUS_BILDER = {
+  ruhig: { src: ICON_ORDNER + 'maus-ruhig.svg', alt: 'Heute kein Müll' },
+  erledigt: { src: ICON_ORDNER + 'maus-erledigt.svg', alt: 'Müll erledigt' },
+};
