@@ -178,3 +178,38 @@ test('ladeKalender: auch ein synchron werfender Abruf lehnt ab statt zu werfen',
       assert.equal(e.message, 'kaputt');
     });
 });
+
+// Der Anbieter kappt die Datei bei 64 KiB, mitten im Termin: kein END:VCALENDAR mehr.
+test('abgeschnittene Datei: Termine bis zum letzten vollständigen Termin, bis und Kennzeichen', function () {
+  var voll = kalender(
+    tag('a', '2026-12-28', 'Hausmüll'),
+    tag('b', '2027-01-04', 'Sperrmüll (auf Abruf)'),
+    tag('c', '2027-01-11', 'Bioabfall')
+  );
+  var halb = voll.slice(0, voll.lastIndexOf('SUMMARY:Bioabfall') + 8); // mitten im letzten Termin
+  var k = parseKalender(halb, null, ICAL);
+  assert.equal(k.unvollstaendig, true);
+  assert.equal(k.bis, '2027-01-04'); // letzter vollständiger Termin, auch wenn er ignoriert wird
+  assert.deepEqual(k.termine.rest, ['2026-12-28']);
+  assert.deepEqual(k.termine.bio, []); // der angeschnittene Termin zählt nicht
+});
+
+test('abgeschnittene Datei: Schnitt genau hinter einem Termin', function () {
+  var voll = kalender(tag('a', '2026-12-28', 'Hausmüll'), tag('b', '2027-01-04', 'Bioabfall'));
+  var k = parseKalender(voll.replace('END:VCALENDAR\r\n', ''), null, ICAL);
+  assert.equal(k.unvollstaendig, true);
+  assert.deepEqual(k.termine.bio, ['2027-01-04']);
+  assert.equal(k.bis, '2027-01-04');
+});
+
+test('vollständige Datei: nicht als unvollständig gekennzeichnet', function () {
+  var k = parse(kalender(tag('a', '2026-12-28', 'Hausmüll')));
+  assert.equal(k.unvollstaendig, false);
+  assert.equal(k.bis, null);
+});
+
+test('abgeschnittene Datei ohne einen vollständigen Termin: weiter ein Fehler', function () {
+  assert.throws(function () {
+    parseKalender('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:x\r\nSUMM', null, ICAL);
+  });
+});

@@ -38,8 +38,23 @@ function holeICAL() {
   throw new Error('ical.js ist nicht geladen');
 }
 
+// Eine abgeschnittene Datei (der Anbieter liefert höchstens 64 KiB und kappt mitten im Termin)
+// erkennt man am fehlenden END:VCALENDAR. Dann wird hinter dem letzten vollständigen Termin
+// abgeschnitten und der Kalender sauber beendet; ical.js würde die Datei sonst ganz ablehnen.
+function repariereAbgeschnitten(text) {
+  if (/^END:VCALENDAR/m.test(text)) return { text: text, unvollstaendig: false };
+  var ende = text.lastIndexOf('END:VEVENT');
+  if (ende < 0) return { text: text, unvollstaendig: false }; // kein Termin: ical.js meldet den Fehler
+  return {
+    text: text.slice(0, ende + 'END:VEVENT'.length) + '\r\nEND:VCALENDAR\r\n',
+    unvollstaendig: true,
+  };
+}
+
 // Alle Termine der vier Müllarten aus dem .ics-Text.
-// Rückgabe: { termine: { gelb: [...], rest: [...], bio: [...], papier: [...] } }
+// Rückgabe: { termine: { gelb: [...], rest: [...], bio: [...], papier: [...] }, unvollstaendig, bis }
+// unvollstaendig: true, wenn der Text abgeschnitten war. bis: dann das Startdatum des letzten
+// vollständigen Termins (egal welcher Art), danach ist nichts bekannt; sonst null.
 // mit je einer aufsteigend sortierten Liste ohne Doppelte. Wirft einen Fehler, wenn der
 // Text kein Kalender ist oder keinen einzigen Müll-Termin enthält (z. B. eine Fehlerseite
 // des Anbieters): dann soll der Aufrufer den Cache behalten statt "alles inaktiv" zu zeigen.
@@ -49,7 +64,8 @@ export function parseKalender(icsText, optionen, ICAL) {
   var bis = opt.bis || STANDARD_BIS;
   var lib = ICAL || holeICAL();
 
-  var wurzel = new lib.Component(lib.parse(icsText));
+  var repariert = repariereAbgeschnitten(icsText);
+  var wurzel = new lib.Component(lib.parse(repariert.text));
   var vevents = wurzel.getAllSubcomponents('vevent');
 
   // Pro UID: der Haupttermin (ggf. mit Wiederholungsregel) und seine Einzeländerungen
@@ -109,7 +125,14 @@ export function parseKalender(icsText, optionen, ICAL) {
   });
   if (gesamt === 0) throw new Error('Der Kalender enthält keine Müll-Termine');
 
-  return { termine: termine };
+  var bis = null;
+  if (repariert.unvollstaendig) {
+    vevents.forEach(function (ve) {
+      var d = datumText(new lib.Event(ve).startDate);
+      if (bis === null || d > bis) bis = d;
+    });
+  }
+  return { termine: termine, unvollstaendig: repariert.unvollstaendig, bis: bis };
 }
 
 // Holt den Text über die hereingereichte Funktion (liefert ein Promise auf den .ics-Text)
