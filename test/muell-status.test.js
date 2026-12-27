@@ -49,7 +49,7 @@ test('unbrauchbare Einträge gelten als veraltet (werden aufgeräumt)', function
 test('Cache: gültige Form wird übernommen, Kopie statt Verweis', function () {
   var roh = { termine: gut, geladenAm: '2026-12-03T10:02:00.000Z' };
   var c = pruefeCache(roh);
-  assert.deepEqual(c, roh);
+  assert.deepEqual(c, { termine: gut, geladenAm: roh.geladenAm, bis: null });
   c.termine.gelb.push('x');
   assert.deepEqual(roh.termine.gelb, ['2026-12-04']);
 });
@@ -136,4 +136,23 @@ test('standMitSync: ein Fehler der Kalender-Zeile bleibt ein Fehler', function (
   var r = standMitSync({ text: 'Keine Daten: Kalender nicht geladen', art: 'fehler' },
     { aktiv: true, letzteAm: T(11, 0), gestartetAm: T(8, 0), ausstehend: 0 }, T(12, 0));
   assert.equal(r.art, 'fehler');
+});
+
+test('Cache: bis wird übernommen, wenn es ein Datum ist, sonst null', function () {
+  var ok = '2026-12-03T10:02:00.000Z';
+  assert.equal(pruefeCache({ termine: gut, geladenAm: ok, bis: '2027-06-23' }).bis, '2027-06-23');
+  assert.equal(pruefeCache({ termine: gut, geladenAm: ok, bis: 'bald' }).bis, null);
+});
+
+test('Stand-Zeile: abgeschnittener Kalender mit knappem Vorlauf ist auffällig und nennt das Datum', function () {
+  var jetzt = new Date(Date.UTC(2026, 11, 3, 15, 0));
+  var s = standZeile('2026-12-03T10:02:00.000Z', jetzt, '2026-12-31'); // 28 Tage Vorlauf
+  assert.deepEqual(s, { text: 'Stand: heute 11:02 · Kalender nur bis 31.12.', art: 'alt' });
+});
+
+test('Stand-Zeile: genau 30 Tage Vorlauf und mehr bleiben unauffällig', function () {
+  var jetzt = new Date(Date.UTC(2026, 11, 3, 15, 0));
+  assert.equal(standZeile('2026-12-03T10:02:00.000Z', jetzt, '2027-01-02').art, 'frisch'); // 30 Tage
+  assert.equal(standZeile('2026-12-03T10:02:00.000Z', jetzt, '2027-06-23').art, 'frisch');
+  assert.equal(standZeile('2026-12-03T10:02:00.000Z', jetzt, null).art, 'frisch');
 });

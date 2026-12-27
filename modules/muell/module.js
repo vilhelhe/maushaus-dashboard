@@ -166,7 +166,7 @@ function zeichne(el, daten, ctx) {
   g.maus.setzeLage(mausLage(daten, jetztZeit, raus));
 
   var sync = typeof ctx.sync === 'function' ? ctx.sync() : null;
-  var sz = standMitSync(standZeile(daten ? daten.geladenAm : null, jetztZeit), sync, jetztZeit);
+  var sz = standMitSync(standZeile(daten ? daten.geladenAm : null, jetztZeit, daten ? daten.bis : null), sync, jetztZeit);
   var ss = g.standStand;
   if (ss.text !== sz.text) g.stand.textContent = ss.text = sz.text;
   if (ss.art !== sz.art) g.stand.className = 'muell-stand stand-' + (ss.art = sz.art);
@@ -200,15 +200,15 @@ export default {
     return ladeKalender(hole).then(
       function (kalender) {
         var geladenAm = ctx.now().toISOString();
-        ctx.store.write('kalender', { termine: kalender.termine, geladenAm: geladenAm });
-        return { termine: kalender.termine, geladenAm: geladenAm, ausCache: false };
+        ctx.store.write('kalender', { termine: kalender.termine, geladenAm: geladenAm, bis: kalender.bis });
+        return { termine: kalender.termine, geladenAm: geladenAm, bis: kalender.bis, ausCache: false };
       },
       function (e) {
         // Keine Details loggen (Fehlertexte könnten Adressen enthalten), nur die Art.
         console.warn('Müll: Kalender laden fehlgeschlagen' + (e && e.name ? ' (' + e.name + ')' : ''));
         var cache = pruefeCache(ctx.store.read('kalender'));
         // nochmalVersuchen: der Kern probiert es beim nächsten Minutentakt erneut.
-        if (cache) return { termine: cache.termine, geladenAm: cache.geladenAm, ausCache: true, nochmalVersuchen: true };
+        if (cache) return { termine: cache.termine, geladenAm: cache.geladenAm, bis: cache.bis, ausCache: true, nochmalVersuchen: true };
         return { termine: null, geladenAm: null, ausCache: false, nochmalVersuchen: true };
       }
     );

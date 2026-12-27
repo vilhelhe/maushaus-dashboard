@@ -6,7 +6,7 @@
 
 import { tageZwischen, berlinJetzt, kachelZustand } from './state.js';
 import { ARTEN } from './calendar.js';
-import { STAND_ALT_STUNDEN, SYNC_ALT_MINUTEN, ZEITZONE } from './config.js';
+import { STAND_ALT_STUNDEN, SYNC_ALT_MINUTEN, KALENDER_MIN_VORLAUF_TAGE, ZEITZONE } from './config.js';
 
 var DATUM = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -48,7 +48,9 @@ export function pruefeCache(roh) {
     }
     termine[ARTEN[i]] = liste.slice();
   }
-  return { termine: termine, geladenAm: roh.geladenAm };
+  // bis (nur bei abgeschnittenem Kalender): fehlt oder ist unbrauchbar -> null
+  var bis = typeof roh.bis === 'string' && DATUM.test(roh.bis) ? roh.bis : null;
+  return { termine: termine, geladenAm: roh.geladenAm, bis: bis };
 }
 
 // Welche Maus darf die Fläche gerade überdecken? Reine Funktion, im Zweifel 'aktiv' (keine Maus).
@@ -96,7 +98,9 @@ function uhrzeit(date) {
 //   geladenAm: ISO-Text des letzten erfolgreichen Ladens oder null
 //   jetzt:     Date
 // art: 'frisch' (unaufdringlich), 'alt' (über STAND_ALT_STUNDEN, auffällig), 'fehler' (keine Daten)
-export function standZeile(geladenAm, jetzt) {
+// bis (optional): Datum, bis zu dem ein abgeschnittener Kalender reicht. Unter
+// KALENDER_MIN_VORLAUF_TAGE Vorlauf wird die Zeile auffällig und nennt das Datum.
+export function standZeile(geladenAm, jetzt, bis) {
   var d = geladenAm ? new Date(geladenAm) : null;
   if (!d || isNaN(d.getTime())) {
     return { text: 'Keine Daten: Kalender nicht geladen', art: 'fehler' };
@@ -108,7 +112,12 @@ export function standZeile(geladenAm, jetzt) {
   else if (tage === 1) wann = 'gestern';
   else wann = tag.slice(8) + '.' + tag.slice(5, 7) + '.';
   var alt = jetzt.getTime() - d.getTime() > STAND_ALT_STUNDEN * 3600000;
-  return { text: 'Stand: ' + wann + ' ' + uhrzeit(d), art: alt ? 'alt' : 'frisch' };
+  var text = 'Stand: ' + wann + ' ' + uhrzeit(d);
+  if (typeof bis === 'string' && DATUM.test(bis) && tageZwischen(berlinJetzt(jetzt).datum, bis) < KALENDER_MIN_VORLAUF_TAGE) {
+    alt = true;
+    text += ' · Kalender nur bis ' + bis.slice(8) + '.' + bis.slice(5, 7) + '.';
+  }
+  return { text: text, art: alt ? 'alt' : 'frisch' };
 }
 
 // Stand-Zeile um die Synchronisierung ergänzen (Abschnitt 14).

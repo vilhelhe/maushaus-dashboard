@@ -13,6 +13,10 @@ export var ZEITZONE = 'Europe/Berlin';
 // Nach so vielen Stunden ohne erfolgreiches Laden wird die Stand-Zeile auffällig.
 export var STAND_ALT_STUNDEN = 24;
 
+// Ein abgeschnittener Kalender (Anbieter kappt bei 64 KiB) soll mindestens so viele Tage
+// in die Zukunft reichen. Darunter wird die Stand-Zeile auffällig.
+export var KALENDER_MIN_VORLAUF_TAGE = 30;
+
 // Nach so vielen Minuten ohne erfolgreiche Synchronisierung wird die Stand-Zeile auffällig.
 export var SYNC_ALT_MINUTEN = 10;
 
